@@ -70,6 +70,7 @@ Entries are written for users to scan: one sentence each, saying where something
 - **Updates**: Updates no longer stop at "Can't read the task protection state" after an interrupted task, and the message names the file to remove (#961). / **更新**：任务中断后升级不再卡在「任务保护状态无法读取」，读不出时提示要删除的文件（#961）。
 - **Updates**: Windows updates check free disk space before downloading. If space is short, Settings and the notification center name the disk and the space needed. / **更新**：Windows 更新下载前先核对剩余空间，不够时在配置页和通知中心写明哪个盘、需要多少空间。
 - **Review**: When text recognition is unavailable on this computer, preview processing stops starting it again for every image and retries after an hour. / **复核**：本机文字识别不可用时，预览处理不再为每张图重新启动识别，一小时后再重试。
+- **Interface**: Menus, tooltips, feedback screenshots, and playback stats no longer throw errors in older browsers such as Chrome before 114. / **界面**：Chrome 114 以前等旧版浏览器中，菜单、提示、反馈截图和播放读数不再报错。
 - **Playback**: The video wall keeps the right-click menu open while a video plays. / **播放**：播放墙中右键点击正在播放的视频后，可以正常选择菜单项。
 - **Playback**: Opening video details from the miniplayer responds faster. / **播放**：从小窗展开视频详情时响应更快。
 - **Interface**: AI help opens the matching Chinese or English manual section for the running version, including offline help references. / **界面**：AI 帮助按运行版本打开对应的中英文手册章节，离线说明也可查看对应来源。
