@@ -57,13 +57,13 @@
 ## 关闭、重开与关联
 
 - 修复已发布且有相应的验证依据后，回复解决版本和验证结果，再以 Completed 关闭。原用户环境仍待确认时保持 Open，并加 `status:needs-verification`；只合入 PR 不能作为已解决的依据。
-- 发版时由 issue 生命周期工作流（`issue-lifecycle.yml`）处理本版本关联的 issue：取本次标签与上一个已发布版本之间提交消息里独立成行的 `Refs #编号`，只认本仓库。仍开放的 issue 中，维护者自己开的评论「已在该版本发布」后以 Completed 关闭；外部用户开的加 `status:needs-verification`，评论请对方升级确认，之后按下一条计时。
+- 发版时由 issue 生命周期工作流（`issue-lifecycle.yml`）处理本版本完成的 issue：取本次标签与上一个已发布版本之间提交消息里独立成行的 `Completes #编号`，只认本仓库；`Refs` 行只做关联，发版时不触发动作。仍开放的 issue 中，维护者自己开的评论「已在该版本发布」后以 Completed 关闭；外部用户开的加 `status:needs-verification`，评论请对方升级确认，之后按下一条计时。
 - 同一问题在修复版本里仍能复现时重开，补充版本与复现证据；不同的问题另开 issue，并相互引用。
 - 重复的问题先链接到继续跟踪的那条 issue，说明重复依据，再以 Not planned 关闭。明确不在项目范围或不计划处理时说明原因，也以 Not planned 关闭，不把这些情况标成已修复。
 - 同一工作流每天检查到期的 issue：`status:needs-verification` 满 21 天、`status:needs-info` 满 30 天，期间 issue 作者没有评论的，留一条中英双语说明后关闭，前者以 Completed、后者以 Not planned 关闭，并去掉该标签。计时从该标签最近一次加上的时间算起；作者在此之后评论过就不再自动关闭，交给维护者处理。重新加标签会重新计时。
 - 带 `status:keep-open` 的 issue 不参与到期关闭，用于依赖特定硬件或环境、维护者要人工跟进的情况。
 - 手动运行工作流时默认只预演，列出将要执行的动作；本机用 `python scripts/issue_lifecycle.py --dry-run expire` 预览到期关闭，把 `expire` 换成 `release --tag <标签>` 预览发版处理。
-- 修复 PR 和提交用独立的一行 `Refs #123` 关联，跨仓库写 `Refs owner/repo#123`。看板据此识别实现关联，集成入口把这类行连同 PR 号写进合并提交。
+- 修复 PR 和提交用独立的一行 `Refs #123` 关联，跨仓库写 `Refs owner/repo#123`。完成该 issue 的最后一个交付 PR（或其提交）改写独立一行的 `Completes #123`，部分进展仍写 `Refs`。`Completes` 不是 GitHub 的自动关闭关键词，合入时不会关单。看板把这两种行都识别为实现关联，集成入口把它们连同 PR 号写进合并提交。
 - 不使用 `Fixes #123`、`Closes #123`、`Resolves #123`：它们会在合入默认分支时自动关闭 issue，而本项目按发布与验证结果关闭。检查 PR 正文、提交说明和合并时采用的消息。issue 被自动关闭而验证未完成时，重新打开并恢复适用的标签。
 
 GitHub 的字段与模板机制见 [Issue types](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/managing-issue-types-in-an-organization)、[Issue 模板配置](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/configuring-issue-templates-for-your-repository) 和 [PR 与 issue 关联](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/linking-a-pull-request-to-an-issue)。
