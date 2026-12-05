@@ -11,7 +11,7 @@ import { Chip } from '@/components/base/badges/chip';
 import { Input } from '@/components/base/input/input';
 
 import { errorMessage } from '../../api';
-import { rememberShape } from '../../configuration-skeleton';
+import { rememberedShape, rememberShape } from '../../configuration-skeleton';
 import { cardClass } from '../components/card';
 import { EmptyState } from '../components/empty-state';
 import { StatusCount } from '../components/status-count';
@@ -59,6 +59,17 @@ function CredentialForm({ row, readOnly, open, toast }:
   const supportsBrowserLogin = row.browser_login === true && !readOnly;
   const login = useSourceBrowserLogin(sourceBrowserLoginUrl(row.provider), supportsBrowserLogin && open, REFRESH_CREDENTIALS);
 
+  const available = supportsBrowserLogin ? login.data?.available : false;
+  useEffect(() => {
+    if (!open || available === undefined || !row.browser_login) return;
+    const shape = rememberedShape('credentials');
+    const browsers = new Set(Array.isArray(shape?.browserLogin) ? shape.browserLogin : []);
+    if (browsers.has(row.provider) === available) return;
+    if (available) browsers.add(row.provider);
+    else browsers.delete(row.provider);
+    rememberShape('credentials', { done: shape?.done ?? [], browserLogin: [...browsers] });
+  }, [open, available, row.browser_login, row.provider]);
+
   const write = useMutation({
     mutationFn: (next: Record<string, string>) => saveCredential(row.provider, next),
     onSuccess: (result, next) => {
@@ -88,13 +99,13 @@ function CredentialForm({ row, readOnly, open, toast }:
         {/* 「去取」跳到那个站自己的页面，会离开 Peach，所以带外链标。 */}
         {row.where ? <> <ExternalLink href={row.where}>{t('follow:sourceCredentials.getCredentials')}</ExternalLink></> : null}
       </Help>
-      {supportsBrowserLogin ? <>
+      {available ? <>
         <div className="self-start">
           <SourceBrowserLoginButton login={login} disabled={write.isPending} onStart={() => setProblem('')} />
         </div>
         <SourceBrowserLoginStatus login={login} saved={done} />
       </> : null}
-      <ManualSourceLogin available={supportsBrowserLogin && login.data?.available}>
+      <ManualSourceLogin available={available}>
       {row.howto ? <Help>{codedText(row, 'howto')}</Help> : null}
       <div className="flex w-full flex-col gap-3">
         {(row.needs || []).map((name) => (
@@ -195,7 +206,7 @@ export function Credentials(
     });
   };
   /* 记下哪些来源已配好：配置页骨架据此画每行的徽章位与展开态（站点清单本身是静态登记）。 */
-  useEffect(() => { rememberShape('credentials', { done: rows.filter(credentialDone).map(row => row.provider) }) }, [data]);
+  useEffect(() => { rememberShape('credentials', { ...rememberedShape('credentials'), done: rows.filter(credentialDone).map(row => row.provider) }) }, [data]);
   if (!rows.length) {
     return <EmptyState size="compact" icon={RiKey2Line} title={t('follow:sourceCredentials.emptyTitle')} />;
   }

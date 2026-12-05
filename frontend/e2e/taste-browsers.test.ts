@@ -47,11 +47,12 @@ describe('口味浏览器来源', () => {
       await sources.getByRole('button', { name: '添加', exact: true }).click();
       await sources.getByText('演示浏览器', { exact: true }).waitFor();
       await sources.getByRole('button', { name: '停止读取 Aside', exact: true }).click();
-      const dialog = page.getByRole('dialog', { name: '停止读取 Aside', exact: true });
-      await dialog.getByRole('button', { name: '停止读取', exact: true }).click();
       await sources.getByText('已停止读取', { exact: true }).waitFor();
+      await sources.getByText('25 条历史 · 7 枚书签', { exact: true }).waitFor();
       await sources.getByRole('button', { name: '启用 Aside', exact: true }).click();
       await sources.getByRole('button', { name: '停止读取 Aside', exact: true }).waitFor();
+      await sources.getByText('已停止读取', { exact: true }).waitFor({ state: 'hidden' });
+      await sources.getByText('25 条历史 · 7 枚书签', { exact: true }).waitFor();
       await sources.getByRole('button', { name: '删除 Aside', exact: true }).click();
       await page.getByRole('alertdialog', { name: '删除 Aside', exact: true }).getByRole('button', { name: '按住删除浏览器来源', exact: true }).press('Enter', { delay: 2100 });
       await sources.getByRole('button', { name: '停止读取 Aside', exact: true }).waitFor({ state: 'hidden' });

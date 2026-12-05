@@ -40,6 +40,21 @@ describe('来源凭据骨架', () => {
     for (const row of required) expect(fields).toEqual(expect.arrayContaining(row.fields!));
   });
 
+  it('只在该来源上次可用浏览器登录时折起手动表单，兼容旧记录', () => {
+    const provider = CREDENTIAL_PROVIDERS.find(row => row.requirement === 'required' && row.browser_login)!;
+    const sourceRow = () => [...draw('来源与订阅').querySelectorAll('b')]
+      .find(name => name.textContent === provider.label)!.parentElement!.parentElement!;
+    rememberShape('credentials', { done: [] });
+    const manual = sourceRow();
+    expect(manual.querySelectorAll('.ui-configuration-skeleton-input')).toHaveLength(provider.fields!.length);
+    expect(manual.textContent).not.toContain('在浏览器登录并连接');
+    rememberShape('credentials', { done: [], browserLogin: [provider.provider] });
+    const browser = sourceRow();
+    expect(browser.querySelector('button')?.textContent).toContain('在浏览器登录并连接');
+    expect(browser.textContent).toContain('手动提供登录凭据');
+    expect(browser.querySelectorAll('.ui-configuration-skeleton-input')).toHaveLength(0);
+  });
+
   it('上次记下已配好的来源收起，其余照登记', () => {
     const [first] = CREDENTIAL_PROVIDERS.filter(row => row.requirement === 'required');
     rememberShape('credentials', { done: [first!.provider] });

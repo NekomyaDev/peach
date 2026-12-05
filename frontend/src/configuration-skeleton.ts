@@ -24,7 +24,7 @@ export const CLOUD_PROXY_HELP = t('settings:cloudProxy.help');
 
 export interface MediaShape { folders: number[]; cloud: boolean }
 export interface DiscoveryShape { enabled: boolean; watchLocal: boolean; cloud: boolean; webhook: boolean; prefixes: number }
-export interface CredentialsShape { done: string[] }
+export interface CredentialsShape { done: string[]; browserLogin?: string[] }
 /** 每个索引器一项：是否默认展开（还没有地址的那条展开）。 */
 export interface IndexersShape { open: boolean[] }
 export interface JavBrowserShape { enabled: boolean; ready: boolean; display: 'checking' | 'missing' | 'required' | 'available' | 'unsupported' | 'enabled' | 'disabled' | 'unpaired'; hasCloud: boolean }
@@ -121,7 +121,7 @@ interface CredentialProvider { provider: string; label: string; requirement: str
 /** 与 `/api/follow/credentials` 的静态部分一致，由 `tests/test_follow_web.py` 对照接口核对。 */
 export const CREDENTIAL_PROVIDERS: readonly CredentialProvider[] = CREDENTIAL_REGISTRY;
 
-export interface CredentialSkeletonRow extends CredentialProvider { done: boolean; open: boolean }
+export interface CredentialSkeletonRow extends CredentialProvider { done: boolean; open: boolean; browserLogin: boolean }
 
 /** 凭据说明的当前语言：按 provider 取 `labels.followSecrets.<why|howto>.<provider>`，没有译文用登记里的原文。 */
 const guide = (row: CredentialProvider, part: 'why' | 'howto'): string =>
@@ -131,9 +131,10 @@ const guide = (row: CredentialProvider, part: 'why' | 'howto'): string =>
  *  展开规则与终态同一条：必填且没配好的展开。 */
 export function credentialSkeletonRows(shape = rememberedShape('credentials')): CredentialSkeletonRow[] {
   const done = new Set(list(shape?.done, 64, String));
+  const available = new Set(list(shape?.browserLogin, 64, String));
   return CREDENTIAL_PROVIDERS.map(entry => {
     const configured = done.has(entry.provider);
-    return { ...entry, done: configured, open: entry.requirement === 'required' && !configured };
+    return { ...entry, browserLogin: Boolean(entry.browser_login && available.has(entry.provider)), done: configured, open: entry.requirement === 'required' && !configured };
   });
 }
 
@@ -146,12 +147,14 @@ function credentialRow(row: CredentialSkeletonRow): string {
   if (!configurable) {
     return `<div class="flex flex-wrap items-center gap-3 border-b border-separator-border px-6 py-5 last:border-b-0 max-sm:px-4">${head}${row.requirement === 'blocked' && row.why ? help(esc(guide(row, 'why'))) : ''}</div>`;
   }
+  const manual = row.browserLogin ? summary(t('manage:sourceSettings.manualCredentials'))
+    : (row.howto ? help(esc(guide(row, 'howto'))) : '')
+      + `<div class="flex w-full flex-col gap-3">${fields.map(name => inputField(esc(name))).join('')}</div>`
+      + `<div class="flex flex-wrap items-center gap-2">${button(t('settings:shared.saveSettings'))}</div>`;
   const form = row.open ? '<div class="flex flex-col gap-2 pb-4"><div class="flex flex-col gap-3">'
     + help(`${esc(guide(row, 'why'))}${row.where ? ` ${t('follow:sourceCredentials.getCredentials')}` : ''}`)
-    + (row.browser_login ? `<div class="self-start">${button(t('manage:sourceSettings.browserSignIn'), 'secondary')}</div>` : '')
-    + (row.howto ? help(esc(guide(row, 'howto'))) : '')
-    + `<div class="flex w-full flex-col gap-3">${fields.map(name => inputField(esc(name))).join('')}</div>`
-    + `<div class="flex flex-wrap items-center gap-2">${button(t('settings:shared.saveSettings'))}</div>${summary(t('follow:sourceCredentials.credentialsFile'))}</div></div>` : '';
+    + (row.browserLogin ? `<div class="self-start">${button(t('manage:sourceSettings.browserSignIn'))}</div>` : '')
+    + manual + summary(t('follow:sourceCredentials.credentialsFile')) + '</div></div>' : '';
   return `<div class="flex flex-col gap-2 border-b border-separator-border px-6 py-5 last:border-b-0 max-sm:px-4">${head}<div>${summary(row.done ? t('follow:sourceCredentials.editCredentials') : t('follow:sourceCredentials.enterCredentials'), row.open)}${form}</div></div>`;
 }
 
