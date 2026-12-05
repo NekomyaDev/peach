@@ -32,6 +32,7 @@ Entries are written for users to scan: one sentence each, saying where something
 
 - **Settings**: Library folders have separate save and scan actions. Saved share and proxy logins can be removed without saving other edits. / **配置**：媒体库可选择保存或保存并扫描，清除共享登录和代理密码时保留其他未保存的修改。
 - **Interface**: Bulk read and want actions on new releases can be undone for just the titles they changed. / **界面**：新作卡片批量标为已读或加入想要后可直接撤销，只恢复本次改动的作品。
+- **Sourcing**: New works show a cover sooner. After upgrade, Peach checks older covers for a better jacket or front when local evidence points to an upgrade. Peach prefers legible DVD jackets and keeps sharper fronts separately. White label panels and framing hints alone stay local (#165). / **采集**：新作品可先显示封面，升级时仅为有本地线索的旧封面核实完整封套和高清正封，优先保留清晰可用的 DVD 封套并另存高清正封，单独命中白底厂牌标志或仅需取景时由本机处理（#165）。
 - **Playback**: Video wall details link titles, cast portraits and studios to their pages, and the custom pointer follows the mouse immediately. / **播放**：播放墙资料卡可点击片名、署名头像和厂牌打开相应页面，墙面光标随鼠标即时移动。
 - **Settings**: Install the userscript from Sleazy and see an update only when a newer public version is available. / **配置**：用户脚本从 Sleazy 安装，公开版本高于已装版本时才提示更新。
 - **Playback**: The video wall shows portraits beside cast names, with a clearer close icon and consistent type for film details. / **播放**：播放墙在署名旁显示头像，调整了资料卡的关闭图标，并统一了番号、日期等资料的字体。
