@@ -166,6 +166,27 @@
     }
   },
   "releaseNotes": {
+    "v0-65-0": {
+      "headline": "BT downloads, segmented playback, and duplicate cleanup",
+      "items": {
+        "bt-downloads": {
+          "title": "Send magnets to a BT client",
+          "body": "Connect Transmission or aria2 to track downloads through import and keep files seeding"
+        },
+        "segmented-playback": {
+          "title": "Compatible playback starts sooner",
+          "body": "When the full MP4 isn't ready yet, compatible playback starts in segments"
+        },
+        "keep-duplicate": {
+          "title": "Choose which duplicate to keep",
+          "body": "Pick the file to keep in a duplicate group and move the others to trash"
+        },
+        "macos-background-updates": {
+          "title": "macOS downloads updates in the background",
+          "body": "Updates download in the background and install after you confirm and tasks finish saving"
+        }
+      }
+    },
     "v0-54-0": {
       "headline": "JAV new releases and faster SMB scans",
       "items": {
