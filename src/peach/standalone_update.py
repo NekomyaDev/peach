@@ -23,6 +23,7 @@ from filelock import FileLock, Timeout
 from . import (__version__, desktop_installer, distribution, release_signing, release_updates,
                settings_file, update_delta, update_packages)
 from .fsutil import atomic_write_text
+from .migrations import readonly_uri
 from .windows_update import replace_with_retry
 from . import update_tasks
 from .user_messages import (UserFacingError, UserRuntimeError, UserTimeoutError, UserValueError, message_fields,
@@ -577,7 +578,7 @@ def restore_database(data: dict) -> None:
     backup = config.directory("state") / "update-backups" / data["id"] / "ledger.db"
     if not backup.is_file():
         return
-    with closing(sqlite3.connect(backup.as_uri() + "?mode=ro", uri=True)) as source, closing(sqlite3.connect(database)) as destination:
+    with closing(sqlite3.connect(readonly_uri(backup), uri=True)) as source, closing(sqlite3.connect(database)) as destination:
         source.backup(destination)
         if destination.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
             raise UserRuntimeError("errors.standaloneUpdate.databaseRestoreCheckFailed")
