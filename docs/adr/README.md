@@ -1,4 +1,4 @@
-<!-- translated-from: docs/zh-CN/adr/README.md sha256:60053455211a -->
+<!-- translated-from: docs/zh-CN/adr/README.md sha256:8a6b61f98170 -->
 
 # Architecture decision records (ADR)
 
@@ -272,7 +272,7 @@ Each ADR belongs to exactly one group. The "Relations" column only lists superse
 | [0093](0093-pikpak-browser-login.md) | PikPak signs in through the browser, and after the web session is taken, only Peach renews it | Accepted | PikPak signs in through the browser to get a web session, which Peach then renews on its own. | — |
 | [0101](0101-cloud-download-postprocess.md) | After a cloud download is imported, the scope that landed in this run is processed automatically | Accepted | After a cloud download is imported, the full video is recognized automatically, and follow-up processing runs on the files that landed in this run. | — |
 | [0174](0174-local-download-qbittorrent.md) | Local downloads integrate the qBittorrent Web API | Accepted | Local downloads integrate the qBittorrent Web API and reuse the existing download queue and post-processing. | — |
-| [0188](0188-local-download-rpc-clients.md) | Transmission and aria2 download channels | Accepted | Each client has independent settings and shares the download and import pipeline. | Extends 0174 |
+| [0190](0190-local-download-rpc-clients.md) | Transmission and aria2 download channels | Accepted | Each client has independent settings and shares the download and import pipeline. | Extends 0174 |
 
 ### Frontend and interface
 
@@ -299,6 +299,7 @@ Each ADR belongs to exactly one group. The "Relations" column only lists superse
 | [0127](0127-verified-release-artifact-promotion.md) | Promote release artifacts from a successful rehearsal | Accepted | Release artifacts are promoted directly from a successful release rehearsal, with no rebuild at tagging time. | Revises 0121; revised by 0183 |
 | [0129](0129-name-and-logo-policy.md) | The name and logo policy is a separate document, and the source license doesn't change | Accepted | The conditions for using the name and icon are written in a separate policy, and the source code license stays the same. | — |
 | [0130](0130-macos-sparkle-in-app-update.md) | The macOS standalone package uses Sparkle 2 for in-app updates | Accepted | The macOS standalone package uses Sparkle 2 for in-app updates, enabled only after the signing public key is configured. | Revises 0012 |
+| [0188](0188-macos-confirm-cached-updates.md) | Confirm cached macOS updates before installation | Accepted | Download in the background and reserve installation after confirmation. | Revises 0130 |
 | [0137](0137-release-sums-ed25519-signature.md) | Windows in-app updates verify the Ed25519 signature of the release checksums | Accepted | Windows in-app updates first verify the Ed25519 signature of the release checksum file, and don't upgrade if the signature is wrong. | Revises 0012 |
 | [0140](0140-docker-one-click-update-via-watchtower.md) | Docker deployments update in one click from the page through optional Watchtower | Accepted | Docker deployments can optionally add Watchtower to update in one click from the page, and only update when the user clicks. | — |
 | [0147](0147-image-also-published-to-ghcr.md) | The image is also published to ghcr.io | Accepted | The Docker image is published to ghcr.io in addition to Docker Hub. | — |

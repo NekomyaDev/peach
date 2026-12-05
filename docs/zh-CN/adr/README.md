@@ -272,7 +272,7 @@ ADR 是历史记录：合入后正文保持原样，后来的变化由新的 ADR
 | [0093](0093-pikpak-browser-login.md) | PikPak 用浏览器登录，取网页端会话后只由 Peach 续期 | 已采纳 | PikPak 通过浏览器登录取得网页端会话，之后由 Peach 自己续期。 | — |
 | [0101](0101-cloud-download-postprocess.md) | 云下载入库后自动处理本次落地范围 | 已采纳 | 云下载入库后自动识别正片，并对本次落地的文件跑后续处理。 | — |
 | [0174](0174-local-download-qbittorrent.md) | 本地下载接入 qBittorrent Web API | 已采纳 | 本地下载接入 qBittorrent Web API，复用现有下载队列与后处理。 | — |
-| [0188](0188-local-download-rpc-clients.md) | 本地下载渠道支持 Transmission 和 aria2 | 已采纳 | 每个客户端独立配置，共用下载对账与入库。 | 扩展 0174 |
+| [0190](0190-local-download-rpc-clients.md) | 本地下载渠道支持 Transmission 和 aria2 | 已采纳 | 每个客户端独立配置，共用下载对账与入库。 | 扩展 0174 |
 
 ### 前端与界面
 
@@ -299,6 +299,7 @@ ADR 是历史记录：合入后正文保持原样，后来的变化由新的 ADR
 | [0127](0127-verified-release-artifact-promotion.md) | 从成功演练晋级发行产物 | 已采纳 | 发行产物从成功的发布演练直接晋级，打标签时不重新构建。 | 修订 0121；被 0183 修订 |
 | [0129](0129-name-and-logo-policy.md) | 名称与标识单独成文，不改源码许可证 | 已采纳 | 名称与图标的使用条件写在单独的政策里，源码许可证保持不变。 | — |
 | [0130](0130-macos-sparkle-in-app-update.md) | macOS 独立包用 Sparkle 2 做应用内更新 | 已采纳 | macOS 独立包用 Sparkle 2 做应用内更新，配置签名公钥后才启用。 | 修订 0012 |
+| [0188](0188-macos-confirm-cached-updates.md) | macOS 下载完成后确认安装 | 已采纳 | 后台下载验签，确认后再预约安装。 | 修订 0130 |
 | [0137](0137-release-sums-ed25519-signature.md) | Windows 应用内更新校验发布摘要的 Ed25519 签名 | 已采纳 | Windows 应用内更新先校验发布摘要文件的 Ed25519 签名，签名不对就不升级。 | 修订 0012 |
 | [0140](0140-docker-one-click-update-via-watchtower.md) | Docker 部署经可选 Watchtower 在页面里一键更新 | 已采纳 | Docker 部署可选配 Watchtower，在页面里一键更新，只在用户点击时更新。 | — |
 | [0147](0147-image-also-published-to-ghcr.md) | 镜像同时发布到 ghcr.io | 已采纳 | Docker 镜像在 Docker Hub 之外同时发布到 ghcr.io。 | — |

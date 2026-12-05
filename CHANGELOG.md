@@ -20,6 +20,7 @@ Entries are written for users to scan: one sentence each, saying where something
 
 - **Settings**: Send magnets to Transmission or aria2, track them through library import, and keep the files available for seeding. First-time setup can fill in connection and folder settings from a local BT client (#556). / **配置**：可将磁力交给 Transmission 或 aria2，完成后自动入库并保留做种文件。首次设置会从同机 BT 客户端读取连接地址和保存目录（#556）。
 - **Settings**: Connect the userscript from Peach to look up your library, then choose a cloud or local download destination independently (#1010). / **配置**：在 Peach 中连接此浏览器即可查询馆藏，可单独选择网盘或本地下载渠道（#1010）。
+- **Updates**: macOS can download updates in the background and wait for confirmation and saved tasks before installing (#1013). / **更新**：macOS 可在后台下载更新，确认安装并等任务保存后才重启（#1013）。
 - **Settings**: Show, hide, and reorder sidebar filter groups, and reset navigation, filters, or toolbar to their defaults. / **配置**：可显隐、拖动排序侧栏筛选分组，并分别恢复导航、筛选和工具栏默认。
 - **Library**: Choose the file to keep in a duplicate group and move the other files to trash (#135). / **馆藏**：可在重复组中选择要保留的文件，并将其余文件移入回收站（#135）。
 - **Playback**: Start compatible playback in segments while the full MP4 is unavailable. Optional idle preparation for new local videos is off by default (#1005). / **播放**：缺少整片 MP4 缓存时可以分段起播。可在闲时为新入库的本地视频准备兼容播放缓存，默认关闭（#1005）。

@@ -1,6 +1,6 @@
-# ADR-0188：本地下载渠道支持 Transmission 和 aria2
+# ADR-0190：本地下载渠道支持 Transmission 和 aria2
 
-[English](../../adr/0188-local-download-rpc-clients.md) · **简体中文**
+[English](../../adr/0190-local-download-rpc-clients.md) · **简体中文**
 
 - 状态：已采纳
 - 日期：2026-12-05

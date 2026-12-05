@@ -5102,6 +5102,9 @@
     },
     "uninstallFailed": "Couldn't start the uninstall: {{error}}",
     "sparkle": {
+      "tasksBusy": "Tasks are still saving progress. Installation was deferred. Try again later.",
+      "untrustedFeed": "The update feed signature could not be verified.",
+      "downloadFailed": "The update package could not be downloaded or verified.",
       "noMigrationHead": "This device can't migrate the database: {{reason}}. The update source didn't give the new version's migration number; update and sync on the primary computer first",
       "needsMigration": "This device can't migrate the database: {{reason}}. Update and sync on the primary computer first",
       "checkFailed": "Couldn't check database migrations: {{error}}",

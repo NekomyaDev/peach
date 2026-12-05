@@ -1,8 +1,8 @@
-<!-- translated-from: docs/zh-CN/adr/0188-local-download-rpc-clients.md sha256:ade6abf6f9e6 -->
+<!-- translated-from: docs/zh-CN/adr/0190-local-download-rpc-clients.md sha256:b22c2bbaa31e -->
 
-# ADR-0188: Add Transmission and aria2 local download channels
+# ADR-0190: Add Transmission and aria2 local download channels
 
-**English** · [简体中文](../zh-CN/adr/0188-local-download-rpc-clients.md)
+**English** · [简体中文](../zh-CN/adr/0190-local-download-rpc-clients.md)
 
 - Status: Accepted
 - Date: 2026-12-05
