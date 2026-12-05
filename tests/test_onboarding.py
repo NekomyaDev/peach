@@ -969,10 +969,11 @@ class SetupJsonContractTests(_SetupHttpCase):
             ("局域网 IPv6 调用方", {"client": ("fd00::7", 51000)}, 403, "setup is loopback-only"),
         )
         for name, kwargs, status, message in cases:
-            with self.subTest(name):
-                response = self._send("GET", self.QUESTIONS, headers={"Accept": "text/html"}, **kwargs)
-                self.assertEqual(response.status_code, status)
-                self.assertEqual(response.json(), {"error": message}, "/api/ 下一律回 JSON")
+            for path in (self.QUESTIONS, "/api/setup/mount-dependencies"):
+                with self.subTest(name=name, path=path):
+                    response = self._send("GET", path, headers={"Accept": "text/html"}, **kwargs)
+                    self.assertEqual(response.status_code, status)
+                    self.assertEqual(response.json(), {"error": message}, "/api/ 下一律回 JSON")
         with self.subTest("独立包的非回环主机名"), mock.patch.object(distribution, "standalone", return_value=True):
             response = self._send("GET", self.QUESTIONS, base_url="http://peach.local:8900")
             self.assertEqual((response.status_code, response.json()), (403, {"error": "请使用本机地址打开设置", "message_code": "api.pages.openSetupLocally", "message_params": {}}))

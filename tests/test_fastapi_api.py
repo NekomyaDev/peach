@@ -5095,11 +5095,12 @@ PUBLIC_ROUTES = {
     # 登录页自己。要口令才能打开输入口令的那一页，就没有人能登录了。
     ("GET", "/login"),
     ("POST", "/login"),
-    # 首次运行页的读题与提交。这台机器那时还没有口令可验；两条共用
+    # 首次运行页的读题、挂载软件状态与提交。这台机器还没有口令可验；这些入口共用
     # `routes_pages._setup_guard`：已配置过就 404、非回环调用方 403、独立包的非回环
     # 主机名 403；提交再看 Origin（403）与设置文件已存在（409）。配置完成后读题也是 404，
     # 平台、打包形态与挂载软件这些运行事实不外露。
     ("GET", "/api/setup/questions"),
+    ("GET", "/api/setup/mount-dependencies"),
     ("POST", "/api/setup"),
     ("POST", "/api/setup/restore"),
     # Docker 首次访问设置的提交（ADR-0149）。这时还没有访问策略，没有密码可验；只在 Docker 且
