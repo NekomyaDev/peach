@@ -1,4 +1,4 @@
-<!-- translated-from: docs/zh-CN/adr/README.md sha256:2ffa0a330ffa -->
+<!-- translated-from: docs/zh-CN/adr/README.md sha256:8a6b61f98170 -->
 
 # Architecture decision records (ADR)
 
@@ -121,7 +121,8 @@ Each ADR belongs to exactly one group. The "Relations" column only lists superse
 | [0123](0123-smb-media-access.md) | SMB media read/write and tool input | Accepted | Read and write explicitly declared shares over SMB; FFmpeg reads through the local loopback address. | — |
 | [0131](0131-scan-relocates-missing-row-by-code.md) | Scans repoint in-library rows whose files are gone to the new file by code | Accepted | When a scan finds a new file and the old row with the same code no longer has its file, the old row is repointed to the new file. | — |
 | [0155](0155-push-discovery-backstop-is-manual-sync.md) | Files missed by push discovery are filled in by manual sync, with no scheduled full scan | Accepted | Files missed by push discovery are filled in when the user clicks "Sync new files"; there is no scheduled full scan. | Revises 0041 |
-| [0163](0163-browser-reports-decoding-capability.md) | The browser reports its decoding capability, and the server direct-plays, remuxes, or transcodes accordingly | Accepted | The browser reports the formats it can decode, and the server uses that to decide on direct play, remuxing, or transcoding. | Revises 0016 |
+| [0163](0163-browser-reports-decoding-capability.md) | The browser reports its decoding capability, and the server direct-plays, remuxes, or transcodes accordingly | Accepted | The browser reports the formats it can decode, and the server uses that to decide on direct play, remuxing, or transcoding. | Revises 0016; revised by 0189 |
+| [0189](0189-segmented-playback-on-cold-remux-cache.md) | Start compatible playback according to cache availability | Accepted | Start in segments on a cold cache and make full-file idle preparation opt-in. | Revises 0163 |
 
 ### Writing to the ledger, review, and ledger maintenance
 
@@ -271,6 +272,7 @@ Each ADR belongs to exactly one group. The "Relations" column only lists superse
 | [0093](0093-pikpak-browser-login.md) | PikPak signs in through the browser, and after the web session is taken, only Peach renews it | Accepted | PikPak signs in through the browser to get a web session, which Peach then renews on its own. | — |
 | [0101](0101-cloud-download-postprocess.md) | After a cloud download is imported, the scope that landed in this run is processed automatically | Accepted | After a cloud download is imported, the full video is recognized automatically, and follow-up processing runs on the files that landed in this run. | — |
 | [0174](0174-local-download-qbittorrent.md) | Local downloads integrate the qBittorrent Web API | Accepted | Local downloads integrate the qBittorrent Web API and reuse the existing download queue and post-processing. | — |
+| [0190](0190-local-download-rpc-clients.md) | Transmission and aria2 download channels | Accepted | Each client has independent settings and shares the download and import pipeline. | Extends 0174 |
 
 ### Frontend and interface
 

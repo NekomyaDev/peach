@@ -121,7 +121,8 @@ ADR 是历史记录：合入后正文保持原样，后来的变化由新的 ADR
 | [0123](0123-smb-media-access.md) | SMB 媒体读写与工具输入 | 已采纳 | 通过 SMB 协议读写明确声明的共享，FFmpeg 经本机回环地址读取。 | — |
 | [0131](0131-scan-relocates-missing-row-by-code.md) | 扫描时按番号把文件已不在的在库行改指到新文件 | 已采纳 | 扫描遇到新文件时，若同番号的旧行文件已不存在，就把旧行改指到新文件。 | — |
 | [0155](0155-push-discovery-backstop-is-manual-sync.md) | 推送发现漏掉的文件由手动同步补齐，不设定期全量扫描 | 已采纳 | 推送发现漏掉的文件由用户点「同步新增文件」补齐，不设定期全量扫描。 | 修订 0041 |
-| [0163](0163-browser-reports-decoding-capability.md) | 浏览器报告解码能力，服务端据此直放、换封装或转码 | 已采纳 | 浏览器上报自己能解码的格式，服务端据此决定直接播放、换封装或转码。 | 修订 0016 |
+| [0163](0163-browser-reports-decoding-capability.md) | 浏览器报告解码能力，服务端据此直放、换封装或转码 | 已采纳 | 浏览器上报自己能解码的格式，服务端据此决定直接播放、换封装或转码。 | 修订 0016；被 0189 修订 |
+| [0189](0189-segmented-playback-on-cold-remux-cache.md) | 兼容播放按缓存状态起播 | 已采纳 | 冷缓存时分段起播，闲时准备整片缓存默认关闭。 | 修订 0163 |
 
 ### 落库、复核与账本维护
 
@@ -271,6 +272,7 @@ ADR 是历史记录：合入后正文保持原样，后来的变化由新的 ADR
 | [0093](0093-pikpak-browser-login.md) | PikPak 用浏览器登录，取网页端会话后只由 Peach 续期 | 已采纳 | PikPak 通过浏览器登录取得网页端会话，之后由 Peach 自己续期。 | — |
 | [0101](0101-cloud-download-postprocess.md) | 云下载入库后自动处理本次落地范围 | 已采纳 | 云下载入库后自动识别正片，并对本次落地的文件跑后续处理。 | — |
 | [0174](0174-local-download-qbittorrent.md) | 本地下载接入 qBittorrent Web API | 已采纳 | 本地下载接入 qBittorrent Web API，复用现有下载队列与后处理。 | — |
+| [0190](0190-local-download-rpc-clients.md) | 本地下载渠道支持 Transmission 和 aria2 | 已采纳 | 每个客户端独立配置，共用下载对账与入库。 | 扩展 0174 |
 
 ### 前端与界面
 
