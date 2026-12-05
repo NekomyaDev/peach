@@ -190,6 +190,41 @@ class CoverRepairTests(unittest.TestCase):
     def test_nothing_starts_before_the_estimate(self):
         self.assertFalse(self.repair.begin())
 
+    def test_upgrade_reviews_old_network_covers_and_preserves_unowned_and_manual_artwork(self):
+        from datetime import timedelta
+        from peach import cover_review
+        from peach.cover_source_sweep import SweepResult
+        from peach.jav_cover_fetch import Candidate
+
+        old = self.cover("TEST-001")
+        self.cover("TEST-002")
+        manual = self.cover("TEST-003")
+        old_image = old.read_bytes()
+        old.with_suffix(".scraping.json").write_text(json.dumps({
+            "source_url": "https://image.mgstage.com/old.jpg", "resolver": "peach-jav-cover-v1"}))
+        manual.with_suffix(".scraping.json").write_text(json.dumps({
+            "source": cover_artwork.USER_COVER_SOURCE, "resolver": "peach-jav-cover-v1"}))
+        self.assertEqual(self.repair.plan()["review"], [old])
+        url = "https://image.mgstage.com/test/pb_e_test-001.jpg"
+        result = SweepResult((Candidate("mgstage", url),), {}, True)
+        fresh = jpeg((1200, 810))
+        with patch("peach.cover_source_sweep.background_provider") as provider, patch(
+                "peach.cover_source_sweep.collect_sources",
+                side_effect=[SweepResult(result.candidates, {}, False), result]) as collect, patch.object(
+                cover_review, "download", return_value=(fresh, Image.open(io.BytesIO(fresh)))) as download, patch(
+                "peach.feed_followup.RETRY_AFTER", timedelta(milliseconds=10)):
+            provider.return_value.budget_spent.return_value = False
+            self.repair.start(delay=0)
+            self.repair._service.join(15)
+            self.assertFalse(self.repair._service.is_alive())
+        self.assertEqual(collect.call_count, 2)
+        download.assert_called_once()
+        self.assertEqual(old.read_bytes(), fresh)
+        backups = list(self.state.glob("cover-artwork-*/TEST-001.jpg"))
+        self.assertEqual([path.read_bytes() for path in backups], [old_image])
+        self.assertTrue(cover_review.review_result(old))
+        self.assertEqual(self.repair.plan()["review"], [])
+
     def test_the_service_starts_on_its_own_after_the_delay(self):
         """升级后不等人点：服务起来、估算出有待处理的就开工；只读副本不动封面。"""
         old = self.cover("SSIS-002", rules=False)

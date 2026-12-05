@@ -288,6 +288,7 @@ class CoverRepair:
         self.worker: threading.Thread | None = None
         self._stopping = threading.Event()
         self._service: threading.Thread | None = None
+        self._review_pending = False
 
     def start(self, delay: float | None = None) -> None:
         """后台服务的启动：等一会儿，估算，有待处理的就开工。服务装配时随其他后台服务一起调。"""
@@ -306,12 +307,17 @@ class CoverRepair:
     def _automatic(self, wait: float) -> None:
         if self._stopping.wait(wait) or not self.available():
             return
-        self.status()
-        worker = self.worker
-        if worker is not None:
-            worker.join()
-        if not self._stopping.is_set() and self.status().get('covers'):
-            self.begin()
+        from .feed_followup import RETRY_AFTER
+        while self.available() and not self._stopping.is_set():
+            self.status()
+            worker = self.worker
+            if worker is not None:
+                worker.join()
+            if self._stopping.is_set() or not self.status().get('covers') or not self.begin():
+                return
+            self.worker.join()
+            if not self._review_pending or self._stopping.wait(RETRY_AFTER.total_seconds()):
+                return
 
     @property
     def checked_path(self) -> Path:
@@ -323,19 +329,26 @@ class CoverRepair:
     def plan(self) -> dict[str, list]:
         """待处理的三份名单：补判、重算切点、补人脸。"""
         checked = self._checked()
-        judge_list, crop_list, face_list = [], [], []
+        from . import cover_review
+        judge_list, crop_list, face_list, review_list = [], [], [], []
         for path in sorted(self.cover_root.glob('*.jpg')):
             if is_user_cover(path):
                 continue
             size = measure_image_file(path)
             evidence = eligible(path, every=False, named=False)
+            source = read(path.with_suffix('.scraping.json'))
+            if size and cover_review.managed(path, source) and not crop.is_manual(crop.read_sidecar(path)):
+                stamp = cover_review.review_status(path)
+                if not stamp.get('complete'):
+                    review_list.append((path, stamp.get('reviewed_at', 0)))
             if evidence is not None and checked.get(path.stem) != list(size or ()):
                 judge_list.append((path, evidence))
             if crop_stale(path, size):
                 crop_list.append((path, size))
             if face_stale(path, parts=True):
                 face_list.append(path)
-        return {'judge': judge_list, 'crop': crop_list, 'face': face_list}
+        return {'judge': judge_list, 'crop': crop_list, 'face': face_list,
+                'review': [path for path, _ in sorted(review_list, key=lambda item: item[1])]}
 
     def status(self) -> dict:
         """当前读数；还没估算过就在后台开始估算。`phase`：idle / estimating / ready / running / failed。"""
@@ -350,7 +363,7 @@ class CoverRepair:
         try:
             plan = self.plan()
             covers = {path.stem for path, _ in plan['judge']} | {path.stem for path, _ in plan['crop']} | {
-                path.stem for path in plan['face']}
+                path.stem for path in (*plan['face'], *plan['review'])}
             state = {'phase': 'ready', 'covers': len(covers)}
         except Exception as error:  # noqa: BLE001 — 估算失败只影响这一项的读数
             LOGGER.exception('Cover repair estimate failed')
@@ -381,6 +394,7 @@ class CoverRepair:
     def _run(self) -> None:
         from .task_control import Cancelled, bind, checkpoint
 
+        self._review_pending = False
         counts: Counter = Counter()
         status, error = 'succeeded', None
         backup = self.state_root / f'cover-artwork-{time.strftime("%Y%m%d-%H%M%S")}'
@@ -391,6 +405,7 @@ class CoverRepair:
             with bind(self.runs, run_id) if self.runs is not None else nullcontext():
                 counts = self._repair(backup, run_id, checkpoint)
         except Cancelled:
+            self._review_pending = False
             status, error = 'cancelled', Said('labels.coverRepair.serviceStopped' if self._stopping.is_set()
                                               else 'labels.coverRepair.stoppedByUser')
         except Exception as exc:  # noqa: BLE001 — 改了多少照实记进历史
@@ -433,7 +448,7 @@ class CoverRepair:
             """进度里补脸那一步的张数；没有人脸检测器时这一轮不补脸，不计进总数。"""
             return len(listed) if detector is not None else 0
 
-        total = len(plan['judge']) + 2 * len(plan['crop']) + faces(plan['face'])
+        total = len(plan['judge']) + 2 * len(plan['crop']) + faces(plan['face']) + len(plan['review'])
         counts: Counter = Counter()
         done = 0
 
@@ -498,4 +513,41 @@ class CoverRepair:
             back_up(path, backup)
             atomic_write_text(path.with_suffix('.face.json'), json.dumps(found, ensure_ascii=False))
             counts['faces'] += 1
+        self._review_stock(plan['review'], backup, counts, step)
         return counts
+
+    def _review_stock(self, paths, backup, counts, step):
+        """升级时逐张重查有网络来源的存量原图；同批共享采集预算。"""
+        if not paths:
+            return
+        from . import cover_review
+        from .cover_artwork import metadata_snapshots
+        from .cover_source_sweep import background_provider
+        from .library_processing import ACTION_BUDGETS, source_budget
+        from .processing_control import deadline_after
+        from .task_control import Cancelled
+        db = getattr(self.database, 'database', None)
+        provider = background_provider(self.secrets_root, budget=source_budget(db))
+        root = self.secrets_root.parent / 'sources' / 'library-metadata'
+        try:
+            for path in paths:
+                if provider.budget_spent():
+                    self._review_pending = True
+                    break
+                step()
+                try:
+                    changed = cover_review.sweep(
+                        provider, path, snapshots=metadata_snapshots(root, path.stem),
+                        deadline=deadline_after(ACTION_BUDGETS['fetching_cover']), backup=backup)
+                except Cancelled:
+                    raise
+                except Exception:
+                    LOGGER.warning('Cover source review failed for %s', path.stem, exc_info=True)
+                    counts['failed'] += 1
+                    self._review_pending = True
+                    continue
+                counts['upgraded'] += changed
+                if cover_review.review_result(path) is False:
+                    self._review_pending = True
+        finally:
+            provider.close()

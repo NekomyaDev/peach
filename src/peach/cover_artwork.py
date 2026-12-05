@@ -347,7 +347,7 @@ def _prepare_separate_front(target, prepared, separate_front):
 
 def install_cover(target: Path, code: str, payload: bytes, size: tuple[int, int], *,
                   evidence: dict | None = None, detector=None, portrait: bytes | None = None,
-                  separate_front: bytes | None = None, expected_image=None) -> None:
+                  separate_front: bytes | None = None, expected_image=None, backup: Path | None = None) -> None:
     """准备完成后安装整组文件；失败时还原旧组，避免图片与取景跨版本。
 
     `portrait` 是同一部作品的 DMM 竖版图（`jav_cover_fetch.dmm_portrait`）：用来判定横图是不是
@@ -395,6 +395,9 @@ def install_cover(target: Path, code: str, payload: bytes, size: tuple[int, int]
                 if (expected_image != ([stat.st_size, stat.st_mtime_ns] if stat else [])
                         or jav_poster_crop.is_manual(jav_poster_crop.read_sidecar(target))):
                     raise UserCoverKept('errors.coverArtwork.userCoverKept')
+            if backup is not None:
+                from .cover_repair import back_up
+                back_up(target, backup)
             try:
                 for current in managed:
                     if current.exists():

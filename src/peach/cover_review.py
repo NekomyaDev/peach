@@ -267,7 +267,7 @@ def _best_front(target, old, image):
 
 
 def sweep(provider, target, *, snapshots=(), deadline=None, hints=(), route=None,
-          prior_candidates=(), previous_url='', refresh=False):
+          prior_candidates=(), previous_url='', refresh=False, backup=None):
     """逐源留回执，成功的候选在下一轮不再下载；未作答留到下次重试。"""
     from .cover_artwork import is_user_cover
     from .cover_source_sweep import collect_sources
@@ -291,7 +291,7 @@ def sweep(provider, target, *, snapshots=(), deadline=None, hints=(), route=None
         basis = [list(route) if route is not None else None, list(hints)]
         if doc.get('complete') and target.is_file() and not extra and doc.get('route_basis') == basis:
             return False
-        doc.update(route_basis=basis, complete=False)
+        doc.update(route_basis=basis, complete=False, reviewed_at=time.time())
         def checkpoint(sources):
             doc['sources'] = sources
             save()
@@ -306,10 +306,10 @@ def sweep(provider, target, *, snapshots=(), deadline=None, hints=(), route=None
         result = collect_sources(provider, target.stem, snapshots=known, previous=doc['sources'],
                                  checkpoint=checkpoint, deadline=discovery_deadline, route=route, hints=hints)
         changed, images_done = _compare_images(provider, target, result, doc, save, deadline,
-                                               prior_candidates, previous_url)
+                                               prior_candidates, previous_url, backup)
         compared = True
         if images_done:
-            compared, improved = _community_picture(provider, target, result, doc, deadline)
+            compared, improved = _community_picture(provider, target, result, doc, deadline, backup)
             changed |= improved
         old_url = prior_url(target, _load(target.with_suffix('.scraping.json')), previous_url)
         doc['complete'] = (not fetch.is_cross_product_cover(target.stem, old_url)
@@ -318,7 +318,7 @@ def sweep(provider, target, *, snapshots=(), deadline=None, hints=(), route=None
         return changed
 
 
-def _compare_images(provider, target, result, doc, save, deadline, prior_candidates, previous_url):
+def _compare_images(provider, target, result, doc, save, deadline, prior_candidates, previous_url, backup):
     checked = set(doc['checked'])
     changed = False
     evidence = _load(target.with_suffix('.scraping.json'))
@@ -349,7 +349,7 @@ def _compare_images(provider, target, result, doc, save, deadline, prior_candida
             best = doc.get('best_size', [0, 0])
             if image.width * image.height > best[0] * best[1]:
                 doc['best_size'] = list(image.size)
-            changed |= install_better(target, candidate, data, image, previous_url=old_url)
+            changed |= install_better(target, candidate, data, image, previous_url=old_url, backup=backup)
             old_url = prior_url(target, _load(target.with_suffix('.scraping.json')), previous_url)
         checked.add(candidate.url)
         doc['checked'] = sorted(checked)
@@ -359,7 +359,7 @@ def _compare_images(provider, target, result, doc, save, deadline, prior_candida
     return changed, images_done
 
 
-def install_better(target, candidate, data, image, *, verified_by=(), previous_url=''):
+def install_better(target, candidate, data, image, *, verified_by=(), previous_url='', backup=None):
     """在同一安装锁里核对原件版本，保存胜出的横图和正封。"""
     from .cover_artwork import install_cover, is_user_cover
     from . import jav_poster_crop as crop
@@ -393,11 +393,11 @@ def install_better(target, candidate, data, image, *, verified_by=(), previous_u
         else:
             prior.pop('watermarked', None)
     install_cover(target, target.stem, data if better else old_data, image.size if better else old.size,
-                  evidence=prior, separate_front=front or kept_front, expected_image=expected)
+                  evidence=prior, separate_front=front or kept_front, expected_image=expected, backup=backup)
     return True
 
 
-def _community_picture(provider, target, result, doc, deadline):
+def _community_picture(provider, target, result, doc, deadline, backup):
     from .community_catalog import origin_of, verified_cover
     groups = [(site, {'cover_urls': [url for url in record.get('evidence_urls', ())
                                     if origin_of(url) in ('javdb', 'javbus')]})
@@ -428,6 +428,6 @@ def _community_picture(provider, target, result, doc, deadline):
         return False, False
     improved = False
     if origins or not target.is_file():
-        improved = install_better(target, candidate, data, _read_image(data), verified_by=origins)
+        improved = install_better(target, candidate, data, _read_image(data), verified_by=origins, backup=backup)
     doc['community'] = hashlib.sha256(json.dumps([groups, _stamp(target)], sort_keys=True).encode()).hexdigest()
     return True, improved

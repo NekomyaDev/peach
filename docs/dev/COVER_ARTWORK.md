@@ -1,4 +1,4 @@
-<!-- translated-from: docs/zh-CN/dev/COVER_ARTWORK.md sha256:f10cc2b27c98 -->
+<!-- translated-from: docs/zh-CN/dev/COVER_ARTWORK.md sha256:d478f9623cfd -->
 
 # Cover framing and official covers
 
@@ -33,6 +33,8 @@ When a metadata source returns an official image that matches the catalog number
 - The catalog number and label determine the source list. Censored releases can use R18, DMM, AVBase, JavBus, JavDB, and applicable publisher sites. The default cover search also checks DUGA for censored and amateur releases and MGS for Prestige releases. A DUGA product must match the publisher's catalog number. FC2, 1Pondo, and other publishers have their own routes.
 - When the front panels match and one jacket has a label logo on white, Peach prefers the version with back artwork and can keep the sharper front separately. If only the logo version is available, Peach keeps the whole image. A landscape jacket and a high-resolution portrait can coexist. JavDB reposts follow the watermark setting and image corroboration rules.
 - Background jobs record source outcomes and checked images under `generated/cover-search/`. Finished sources can be skipped. Timeouts, paused sources, and exhausted budgets leave work for the next pass. Manual covers and crops are protected. Older network covers can be identified through their provenance file or a successful fetch log entry.
+
+After an upgrade, the cover repair service on writable installations scans the cover directory for older images identified by automatic provenance or successful fetch logs. The batch shares the configured source budget and prioritizes works it has never checked. Before replacing a cover, it backs up the image and its sidecars. Completed reviews are skipped for the same rules and file version. Unfinished searches resume after a restart or in the next retry window.
 
 Failure handling:
 
