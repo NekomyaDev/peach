@@ -333,8 +333,21 @@ def is_user_cover(target: Path) -> bool:
     return isinstance(evidence, dict) and evidence.get('source') == USER_COVER_SOURCE
 
 
+def _prepare_separate_front(target, prepared, separate_front):
+    if separate_front and not jav_poster_crop.is_manual(jav_poster_crop.read_sidecar(target)):
+        from io import BytesIO
+        from PIL import Image
+        with Image.open(BytesIO(separate_front)) as image:
+            image.load()
+            record = json.loads(prepared[jav_poster_crop.SIDECAR_SUFFIX])
+            record['front'] = list(image.size)
+            prepared[jav_poster_crop.SIDECAR_SUFFIX] = json.dumps(record).encode('utf-8')
+            prepared[FRONT] = separate_front
+
+
 def install_cover(target: Path, code: str, payload: bytes, size: tuple[int, int], *,
-                  evidence: dict | None = None, detector=None, portrait: bytes | None = None) -> None:
+                  evidence: dict | None = None, detector=None, portrait: bytes | None = None,
+                  separate_front: bytes | None = None, expected_image=None) -> None:
     """准备完成后安装整组文件；失败时还原旧组，避免图片与取景跨版本。
 
     `portrait` 是同一部作品的 DMM 竖版图（`jav_cover_fetch.dmm_portrait`）：用来判定横图是不是
@@ -358,6 +371,7 @@ def install_cover(target: Path, code: str, payload: bytes, size: tuple[int, int]
             prepared[jav_poster_crop.SIDECAR_SUFFIX] = json.dumps(crop).encode('utf-8')
     if evidence is not None:
         prepared[".scraping.json"] = json.dumps(evidence, ensure_ascii=False).encode("utf-8")
+    _prepare_separate_front(target, prepared, separate_front)
     token = uuid.uuid4().hex
     managed = cover_group(target)
     staged: dict[Path, Path] = {}
@@ -374,6 +388,13 @@ def install_cover(target: Path, code: str, payload: bytes, size: tuple[int, int]
             staged[member] = temporary
         with _INSTALL_LOCK, FileLock(
                 str(target.parent / ".cover-install.lock"), thread_local=False):
+            if is_user_cover(target) and (evidence or {}).get('source') != USER_COVER_SOURCE:
+                raise UserCoverKept('errors.coverArtwork.userCoverKept')
+            if expected_image is not None:
+                stat = target.stat() if target.exists() else None
+                if (expected_image != ([stat.st_size, stat.st_mtime_ns] if stat else [])
+                        or jav_poster_crop.is_manual(jav_poster_crop.read_sidecar(target))):
+                    raise UserCoverKept('errors.coverArtwork.userCoverKept')
             try:
                 for current in managed:
                     if current.exists():

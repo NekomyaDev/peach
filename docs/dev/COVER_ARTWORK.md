@@ -1,4 +1,4 @@
-<!-- translated-from: docs/zh-CN/dev/COVER_ARTWORK.md sha256:196a570b57e2 -->
+<!-- translated-from: docs/zh-CN/dev/COVER_ARTWORK.md sha256:f10cc2b27c98 -->
 
 # Cover framing and official covers
 
@@ -28,14 +28,11 @@ Rules:
 
 ## Where covers come from
 
-The collection, new releases outside the library, and manual re-probes share `jav_cover_fetch.best_cover` and `cover_artwork.metadata_snapshots`, and `cover_artwork.install_cover` atomically installs the local cover, front cover box, face coordinates, and source evidence.
+When a metadata source returns an official image that matches the catalog number, Peach installs the first usable image. Background cover jobs, manual HD searches, and batch cover jobs compare candidates through `cover_review.sweep` and reuse metadata snapshots. `cover_artwork.install_cover` installs the image, framing, and provenance together.
 
-- **Official candidates are compared by size together**: official candidates from studio websites, publishers, R18, and DMM all take part. Official covers and product images are ranked by pixel area, with product images preferred at equal size and preview stills ranked last. The image's role must not let a low-resolution product image override a larger official cover.
-- **Exclusive catalogs are asked first**: for MGS exclusive releases, the MGS in-house product catalog is checked first. For Prestige codes, `metadata_routes.maker_sites` collects images from the group's official websites and MGS. The general catalog is checked only when the exclusive catalog gives no candidate, so failures of unrelated catalogs don't use up the whole budget.
-- **The DMM catalog isn't replaced by other evidence**: censored works without a snapshot are queried through `DmmSource` GraphQL with an identity check, and a successful snapshot directly expands into DMM image candidates. r18.dev and DMM use the same catalog evidence. Snapshots that have only label images still need a DMM catalog query; neither CDN addresses built from label numbers nor r18.dev's missing records can replace the DMM query.
-- **FC2, uncensored, and amateur**: when only one official channel or none remains, the publisher and archive site images from `LibraryMetadataProvider._official_candidates` are added. FC2 source snapshots get the original image stored by the publisher through `storage_original`, excluding community image hosts. When official sources still come up empty, `community_catalog.verified_cover` takes the image on which two image origins among the community sources agree ([ADR-0168](../adr/0168-no-single-source-for-outside-works.md)).
-- **JavDB images serve only as review evidence**: they don't enter installation, the cover index, detail covers, or the fallback when an image is missing ([ADR-0107](../adr/0107-cover-quality-and-javdb-evidence.md)). `scripts/quarantine_javdb_covers.py` moves historical images with source evidence, and their sidecars, into a recoverable archive.
-- **HD re-probe**: a network cover with a long side under 1600 px is considered upgradable. Community reposts from JavDB and JavBus can always be replaced by an official cover, and official images of the same kind are upgraded by pixel area. FC2 covers and covers without a source record are judged only by a lower minimum size. A cover the user swapped in through **Edit details** always counts as final, and the background never looks for a better one ([ADR-0165](../adr/0165-item-edits-are-user-owned.md)). `scripts/audit_cover_artwork.py` checks dimensions, source, edition, and framing box image by image and outputs a CSV. `scripts/upgrade_audited_covers.py` re-probes code by code from existing official snapshots; `--live` looks things up online through the same official source chain, saving original image backups and progress checkpoints.
+- The catalog number and label determine the source list. Censored releases can use R18, DMM, AVBase, JavBus, JavDB, and applicable publisher sites. The default cover search also checks DUGA for censored and amateur releases and MGS for Prestige releases. A DUGA product must match the publisher's catalog number. FC2, 1Pondo, and other publishers have their own routes.
+- When the front panels match and one jacket has a label logo on white, Peach prefers the version with back artwork and can keep the sharper front separately. If only the logo version is available, Peach keeps the whole image. A landscape jacket and a high-resolution portrait can coexist. JavDB reposts follow the watermark setting and image corroboration rules.
+- Background jobs record source outcomes and checked images under `generated/cover-search/`. Finished sources can be skipped. Timeouts, paused sources, and exhausted budgets leave work for the next pass. Manual covers and crops are protected. Older network covers can be identified through their provenance file or a successful fetch log entry.
 
 Failure handling:
 

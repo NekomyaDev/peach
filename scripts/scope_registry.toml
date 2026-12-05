@@ -58,6 +58,7 @@ metadata = [
     "test_face_models.py", "test_performer*.py", "test_avatar_watermark.py", "test_avatar_picker.py",
     "test_portrait_gaps.py", "test_portrait_artwork.py", "test_r18_machine_translation_repair.py",
     "test_spine_label.py", "test_body_parts.py", "test_cover_repair.py",
+    "test_cover_review.py", "test_cover_source_sweep.py",
     "test_social_avatar_harvest.py", "test_series_localization.py", "test_duplicate_identity_merge.py",
     "test_entity_merge.py", "test_entity_redirect.py", "test_migrations.py", "test_entity_link_install.py",
     "test_studio_site_harvest.py", "test_studio_followup.py", "test_creator_identity_followup.py",

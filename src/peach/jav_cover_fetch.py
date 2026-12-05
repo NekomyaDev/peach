@@ -22,16 +22,17 @@ r"""按番号抓官方封套：把所有候选量一遍，留像素最多的那�
 - 有 Prestige 厂牌证据时，直连 Prestige API 与 MGS EnlargeImage；
 - 上轮成功日志里的原 URL，保住已经发现但当前无法重新检索的 DUGA 等官方图。
 
-批量流程不请求社区来源；采集任务在官方渠道落空时经 `peach.community_catalog` 去问
-AVBase、JavBus 与 JavDB，封面先求两个图源比对一致；JavDB 只作比对证据（ADR-0107）。DUGA 批量搜索 API
-需要代理店应用 ID，未配置前只复用成功日志中已经取得的精确图片 URL。
+批量与手动高清入口经 `cover_review.sweep` 查询适用来源。DUGA 通过公开目录检索，
+商品页的厂家番号吻合后才收原始封套。社区资料页提供的官方地址会进入比较；
+社区图片经 `community_catalog` 印证，JavDB 默认为比对证据（ADR-0107）。
 
 两条番号改写规则，都由实测得出：
 
 - cid 数字段必须补到 5 位。`waaa415` 404，`waaa00415` 命中 2184x1468。
 - 素人系要去掉三位厂牌前缀。`278GYAN-017` 查不到，`GYAN-017` 能查到。
 
-为省流量，先用 Range 只取前 64 KiB 量尺寸，只有胜出的那张才整张下载。
+`best_cover` 先用 Range 取前 64 KiB 量尺寸，再完整下载胜出的候选。
+后台比较会解码候选来辨认封套两侧，并记录查过的图址，供下一轮续查。
 
 存原图不裁：4:3 与 16:9 两种版式在界面上靠 `object-fit` / `object-position` 取景，
 切版式零成本也不重新下载。同目录的竖版图 `ps.jpg` 只在装封面时另取（`dmm_portrait`），用来判定
@@ -58,7 +59,7 @@ from peach.scripting import USER_AGENT, open_readonly
 from peach.config import COVER_DIR, DATABASE_PATH, GENERATED_DIR, SOURCES_DIR
 from peach.http import HttpRequest, HttpTransport, HttpxTransport
 from peach.scripting import HostLimiter
-from peach.scraping_access import SOURCES, SourceBudgetExhausted, SourcePaused, SourceTransport, source_for
+from peach.scraping_access import SOURCES, SourceBudgetExhausted, SourcePaused, source_for
 from peach import interface_text
 from peach.metadata import RelayableError, relay_args, relayed
 from peach.config import SECRETS_DIR
@@ -647,6 +648,17 @@ def is_cross_product_cover(code: str, url: str) -> bool:
     """
     if _fc2_names_another_work(code, url):
         return True
+    parsed = urlparse(url or "")
+    if parsed.hostname == "image.mgstage.com":
+        # MGS 商品图文件名带原番号；目录也会把收录本作的合集作为另一件商品列出。
+        match = re.fullmatch(r"(?:pb_e_|pake-03_(?:sp-)?)([0-9]*[a-z]+-\d+)\.jpg",
+                             parsed.path.rsplit("/", 1)[-1], re.I)
+        wanted = _CODE_NUMBER.search(code)
+        if match and wanted:
+            actual = match[1]
+            stem = code_letter_stem(code)
+            return (stem != code_letter_stem(actual) or
+                    code_serial(stem, wanted[1]) != code_serial(stem, actual.split('-')[-1]))
     stem = code_letter_stem(code)
     match = _DMM_CID.search(urlparse(url or "").path)
     if not stem or match is None:
@@ -1417,25 +1429,27 @@ def run(args: argparse.Namespace, handle: TaskRunHandle | None = None) -> int:
         todo = [code for code in todo if code not in skipped]
     if args.limit:
         todo = todo[:args.limit]
-    selected = set(todo)
     if args.upgrade_existing:
         width_note = (f", current width at most {args.upgrade_max_width}"
                       if args.upgrade_max_width else "")
-        print(f"{len(todo)} existing covers to re-probe{width_note}; replaced only when the candidate has more pixels")
+        print(f"{len(todo)} existing covers to re-probe{width_note}; comparing jacket and front artwork")
     else:
         print(f"{len(todo)} codes to fetch (covers already on this device skipped, "
               f"{len(skipped)} confirmed misses skipped; --retry-misses retries them)")
 
-    transport = HostLimitedTransport(SourceTransport(SECRETS_DIR), args.delay)
-    # 日志是整份重写：这轮只跑 pikpak 或只跑 --limit 时，未选中的旧记录也必须保留；
-    # 只删除本轮会重新生成的番号。否则一次来源小批次就会抹掉其他来源的复核证据。
+    from peach.cover_source_sweep import background_provider, review_file
+    from peach.jav_cover_fetch import failure_log_row as source_failure_row
+    from peach.cover_review import review_result
+    from peach.library_processing import SourceBudget
+    from peach.cover_artwork import is_user_cover
+    from peach import jav_poster_crop
+    limiter = HostLimiter({}, default_interval=args.delay)
+    # 每部完成后才替换该行，批次提前停止时仍可复用尚未处理的成功记录。
     previous_rows = logged_rows(args.log)
     fc2_candidates = fc2_cover_candidates(args.fc2_metadata_log) if args.fc2_only else {}
     rows: list[dict] = [
         {field: row.get(field, "") for field in FIELDS}
         for row in previous_rows
-        if args.upgrade_existing
-        or str(row.get("code") or "").strip() not in selected
     ]
     stats = {"ok": 0, "miss": 0, "kept": 0}
     stopped: JobPolicyError | None = None
@@ -1450,27 +1464,21 @@ def run(args: argparse.Namespace, handle: TaskRunHandle | None = None) -> int:
                 break
             try:
                 target = args.out / f"{code}.jpg"
-                current_size = (0, 0)
-                if target.exists():
-                    try:
-                        with Image.open(target) as image:
-                            current_size = image.size
-                    except (UnidentifiedImageError, OSError):
-                        pass
+                if is_user_cover(target) or jav_poster_crop.is_manual(jav_poster_crop.read_sidecar(target)):
+                    stats["kept"] += 1
+                    continue
                 previous = logged_success_evidence(previous_rows, code)
-                last = previous[0] if previous is not None else None
-                baseline_quality = candidate_quality(last)
-                prior = tuple(candidate for candidate in (fc2_candidates.get(code), last)
-                              if candidate is not None)
-                known_sizes = ({previous[0].url: previous[1]}
-                               if previous is not None else {})
-                winner, (width, height), data = best_cover(
-                    transport, code, 0,
-                    metadata_root=args.metadata_root, prior_candidates=prior,
-                    known_sizes=known_sizes,
-                    minimum_pixels=current_size[0] * current_size[1],
-                    minimum_quality=baseline_quality,
-                )
+                provider = background_provider(SECRETS_DIR, public_cache=args.out.parent / "jav-public",
+                                               budget=SourceBudget(requests=80, bytes=32 * 1024 * 1024, seconds=180))
+                provider.transport = HostLimitedTransport(provider.transport, args.delay, limiter=limiter)
+                try:
+                    changed, receipt = review_file(
+                        provider, target, metadata_root=None if args.fc2_only else args.metadata_root,
+                        previous=previous, fc2=fc2_candidates.get(code), route=() if args.fc2_only else None,
+                        refresh=(args.retry_misses or args.upgrade_existing) and review_result(target) is True,
+                        deadline=time.monotonic() + 180)
+                finally:
+                    provider.close()
             # 网络异常必须按条吞掉。一次 SSL 抖动
             # （httpx.ConnectError: UNEXPECTED_EOF_WHILE_READING）此前直接打死了
             # 整个三小时的任务，而且死得很安静——日志停在半路，看起来像跑完了。
@@ -1478,47 +1486,36 @@ def run(args: argparse.Namespace, handle: TaskRunHandle | None = None) -> int:
             # `Exception` 已涵盖 Unavailable 与网络异常；Ctrl-C 是 BaseException
             # 的另一支，不会被这里吞掉，仍能正常中断。
             except Exception as exc:
-                transport = _renew_transport_after_error(transport, exc)
                 stats["miss"] += 1
                 if args.upgrade_existing:
                     print(f"[{index}/{len(todo)}] kept {code}: re-probe failed "
                           f"{type(exc).__name__} {exc}", flush=True)
                 else:
-                    rows.append(failure_log_row(code, exc))
+                    if not logged_success_evidence(previous_rows, code):
+                        _replace_log_row(rows, code, source_failure_row(code, exc))
                     print(f"[{index}/{len(todo)}] not found {code}: "
                           f"{type(exc).__name__} {exc}", flush=True)
             else:
-                if args.upgrade_existing and not candidate_improves(
-                        winner, width * height,
-                        baseline_quality, current_size[0] * current_size[1]):
+                if not changed:
                     stats["kept"] += 1
-                    print(f"[{index}/{len(todo)}] kept {code}  "
-                          f"{current_size[0]}x{current_size[1]} >= {width}x{height}",
-                          flush=True)
+                    print(f"[{index}/{len(todo)}] kept {code}", flush=True)
                 else:
-                    temporary = target.with_suffix(".tmp")
-                    temporary.write_bytes(data)
-                    try:
-                        temporary.replace(target)
-                    finally:
-                        temporary.unlink(missing_ok=True)
                     stats["ok"] += 1
-                    row = {"code": code, "result": FOUND, "source": winner.source,
-                           "width": width, "height": height, "kb": len(data) // 1024,
-                           "url": winner.url, "note": ""}
-                    if args.upgrade_existing:
-                        _replace_log_row(rows, code, row)
-                    else:
-                        rows.append(row)
-                    verb = "upgraded" if args.upgrade_existing else "fetched"
-                    print(f"[{index}/{len(todo)}] {verb} {code}  {width}x{height} "
-                          f"{len(data)//1024} KB  <- {winner.source}", flush=True)
+                    evidence = json.loads(target.with_suffix('.scraping.json').read_text(encoding='utf-8'))
+                    with Image.open(target) as image:
+                        width, height = image.size
+                    # 只换独立正封时，横图依然沿用成功日志中的原出处。
+                    origin = evidence.get("source_url") or (previous[0].url if previous else "")
+                    row = {"code": code, "result": FOUND, "source": evidence.get("source") or urlparse(origin).netloc,
+                           "width": width, "height": height, "kb": target.stat().st_size // 1024,
+                           "url": origin, "note": "" if receipt.get("complete") else "partial source review"}
+                    _replace_log_row(rows, code, row)
+                    print(f"[{index}/{len(todo)}] saved {code}  {width}x{height} <- {row['source']}", flush=True)
             # 落空的行也要落盘。这句只放在取得分支里的话，连续落空时 CSV 整段不动；
             # 被强杀时 finally 也来不及跑，那一串判定就白做了——而「查不到」恰恰
             # 是最贵的一类：每条都要把所有候选源挨个探完才能确定。
             _write_log(args.log, rows)
     finally:
-        transport.close()
         _write_log(args.log, rows)
 
     if args.upgrade_existing:

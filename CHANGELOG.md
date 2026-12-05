@@ -26,6 +26,7 @@ Entries are written for users to scan: one sentence each, saying where something
 
 ### Changed / 变更
 
+- **Sourcing**: New works can show a cover while other sources are checked for a full jacket and a sharper front (#165). / **采集**：新作品可先显示封面，再从其他来源补查完整封套和高清正封（#165）。
 - **Playback**: Video wall details link titles, cast portraits and studios to their pages, and the custom pointer follows the mouse immediately. / **播放**：播放墙资料卡可点击片名、署名头像和厂牌打开相应页面，墙面光标随鼠标即时移动。
 - **Playback**: The video wall shows portraits beside cast names, with a clearer close icon and consistent type for film details. / **播放**：播放墙在署名旁显示头像，调整了资料卡的关闭图标，并统一了番号、日期等资料的字体。
 - **Review**: Scans flag listed promotional attachments by name and size for review. Automatic isolation of these copies requires a matching SHA-256 (#953). / **复核**：扫描按文件名和大小列出疑似推广附件，内容 SHA-256 匹配才自动隔离这些副本（#953）。

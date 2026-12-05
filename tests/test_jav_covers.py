@@ -1362,13 +1362,12 @@ class UpgradeExistingTests(unittest.TestCase):
             args = covers.build_parser().parse_args([
                 '--db', str(database), '--out', str(output), '--log', str(log), '--delay', '0', '--min-free', '0'])
 
-            def unavailable_or_missing(_transport, code, *_args, **_options):
-                if code == 'AAA-001':
-                    raise covers.Unavailable('errors.javCoverFetch.catalogUnfinished')
-                raise covers.NotFound('errors.javCoverFetch.noCandidates')
+            def unanswered_or_missing(_, code, **kwargs):
+                from peach.cover_source_sweep import SweepResult
+                done = code == 'BBB-002'
+                return SweepResult((), {'avbase': {'status': 'absent' if done else 'unavailable'}}, done)
 
-            with patch.object(covers, 'HttpxTransport'), \
-                    patch.object(covers, 'best_cover', side_effect=unavailable_or_missing), \
+            with patch('peach.cover_source_sweep.collect_sources', side_effect=unanswered_or_missing), \
                     patch.object(covers, 'system_volume', return_value=root), \
                     patch.object(covers.DiskGuard, 'check', return_value=100.0):
                 self.assertEqual(covers.run(args), 0)
@@ -1404,12 +1403,15 @@ class UpgradeExistingTests(unittest.TestCase):
                 writer.writerow({"code": "BBB-002", "result": "取得",
                                  "source": "old-b", "width": 800, "height": 539})
 
-            def fetched(_transport, code, _delay, **_kwargs):
-                if code == "AAA-001":
-                    return (covers.Candidate("new-a", "https://new/a.jpg"),
-                            (1000, 674), jpeg(1000, 674))
-                return (covers.Candidate("new-b", "https://new/b.jpg"),
-                        (700, 470), jpeg(700, 470))
+            def sources(_, code, **kwargs):
+                from peach.cover_source_sweep import SweepResult
+                key = 'a' if code == "AAA-001" else 'b'
+                return SweepResult((covers.Candidate("new-" + key, f"https://new/{key}.jpg"),), {}, True)
+
+            def download(_, candidate, code, deadline):
+                size = (1000, 674) if code == "AAA-001" else (700, 470)
+                data = jpeg(*size)
+                return data, Image.open(io.BytesIO(data)).convert('RGB')
 
             args = covers.build_parser().parse_args([
                 "--db", str(database), "--out", str(output), "--log", str(log),
@@ -1417,7 +1419,8 @@ class UpgradeExistingTests(unittest.TestCase):
             ])
             transport = unittest.mock.Mock()
             with patch.object(covers, "HttpxTransport", return_value=transport), \
-                    patch.object(covers, "best_cover", side_effect=fetched), \
+                    patch('peach.cover_source_sweep.collect_sources', side_effect=sources), \
+                    patch('peach.cover_review.download', side_effect=download), \
                     patch.object(covers, "system_volume", return_value=root), \
                     patch.object(covers.DiskGuard, "check", return_value=100.0):
                 self.assertEqual(covers.run(args), 0)

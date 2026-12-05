@@ -26,14 +26,11 @@
 
 ## 封面从哪来
 
-馆藏、库外新作与手动重探共用 `jav_cover_fetch.best_cover` 和 `cover_artwork.metadata_snapshots`，由 `cover_artwork.install_cover` 原子安装本地封面、正封框、人脸坐标与来源证据。
+新作品的资料页返回可核对番号的官方图址后，先安装第一张合格图片。后台补图、手动高清重探和批量封面任务通过 `cover_review.sweep` 比较候选，复用已取得的资料快照。`cover_artwork.install_cover` 同时安装原图、取景和来源记录。
 
-- **官方候选一起比尺寸**：片商官网、发行方、R18 与 DMM 的官方候选都参与比较。正式封面和商品图按像素面积择优，同尺寸时商品图优先，剧照预览排在最后；图片角色不能让低清商品图盖过更大的官方封面。
-- **专属目录先问**：MGS 专属发行先查 MGS 自营商品目录；Prestige 番号经 `metadata_routes.maker_sites` 汇总集团官网与 MGS 图片。专属目录没给出候选时才查综合目录，避免无关目录的故障耗光整项预算。
-- **DMM 目录不被别的证据代替**：没有快照的有码作品经 `DmmSource` 的 GraphQL 查询并核对身份，成功快照直接展开 DMM 图片候选；r18.dev 与 DMM 用同一份目录证据。只有厂牌图片的快照仍要补查 DMM 目录；按厂牌编号拼出的 CDN 地址、r18.dev 的缺失记录都不能代替 DMM 查询。
-- **FC2、无码与素人**：官方渠道只剩一家或一家都没有，另带上 `LibraryMetadataProvider._official_candidates` 的发行方与存档站图；FC2 来源快照经 `storage_original` 取发行方存储的原图，排除社区图床。官方仍落空时，用 `community_catalog.verified_cover` 取社区来源中两个图源对得上的那张（[ADR-0168](../adr/0168-no-single-source-for-outside-works.md)）。
-- **JavDB 图片只作复核证据**：不进入安装、封面索引、详情封面或缺图时的后备（[ADR-0107](../adr/0107-cover-quality-and-javdb-evidence.md)）；`scripts/quarantine_javdb_covers.py` 把有来源证据的历史图片及边车移入可恢复的归档。
-- **高清重探**：网络封面长边不到 1600 px 视为可升级，来自 JavDB、JavBus 的社区转存图总是可以被官方封面替换，同类官方图按像素面积升级；FC2 与没有来源记录的封面只按较低的尺寸下限判断。用户在编辑资料里换上的封面一律算定稿，后台不再替它找更好的（[ADR-0165](../adr/0165-item-edits-are-user-owned.md)）。`scripts/audit_cover_artwork.py` 逐张核对尺寸、来源、版次与取景框，输出 CSV；`scripts/upgrade_audited_covers.py` 按已有官方快照逐番号重探，`--live` 经同一条官方来源链在线补查，保存原图备份与进度检查点。
+- 每部作品按番号和厂牌选择适用来源。有码作品可查 R18、DMM、AVBase、JavBus、JavDB 和对应的片商站。默认封面链为有码和素人作品补查 DUGA，为 Prestige 作品补查 MGS。DUGA 商品页的厂家番号必须吻合。FC2、一本道和其他发行方沿用各自的来源规则。
+- 左侧为白底厂牌标志、右侧与另一张封套正面吻合时，优先保留带背封的版本，并可另存更清楚的正封。只有标志版时保留整图。横封和高清竖图可以并存。JavDB 转存图按现有水印选项和跨图源核对规则处理。
+- 后台在 `generated/cover-search/` 记录每个站的结果和已检查的图片。已完成的来源可跳过，超时、暂停或预算用尽的来源留到下一次。手工封面和手工取景受保护。旧网络图可通过来源边车或成功日志进入补查。
 
 失败的处理：
 
