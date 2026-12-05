@@ -25,14 +25,17 @@ import threading
 import time
 from collections import Counter, defaultdict
 from contextlib import nullcontext
+from functools import lru_cache
 from pathlib import Path
 
 from . import jav_poster_crop as crop
+from .catalog_rules import code_letter_stem
 from .coded_text import Said
-from .cover_artwork import cover_group, install_cover, is_user_cover, metadata_snapshots
+from .cover_review import possible_logo_jacket, prior_url
+from .cover_artwork import NO_SPINE, PROMOTIONAL_ASPECTS, cover_group, install_cover, is_user_cover, metadata_snapshots
 from .face_detect import read_image
 from .images import measure_image_file, measure_image_size
-from .jav_cover_fetch import (AWS_MODERN, PACKAGE_PREFERENCE, HostLimitedTransport, Unavailable, candidate_for,
+from .jav_cover_fetch import (AWS_MODERN, PACKAGE_PREFERENCE, SOD_STREAMING_PREFIXES, HostLimitedTransport, Unavailable, candidate_for,
                               dmm_evidence, dmm_portrait, dmm_portrait_url, official_image, package_cid, probe_size)
 from .scraping_access import SourceTransport
 
@@ -51,23 +54,45 @@ def read(path: Path) -> dict:
 
 # ---------------------------------------------------------------- 1. 补判版式（联网）
 
-def doubtful(record: dict, face: dict, size: tuple[int, int], title: str) -> bool:
-    """原有判据可能判错的封面：比例不标准、没找到折痕、判成整幅画面，或标题带 VR。
+@lru_cache(maxsize=1024)
+def _promo_without_spine(path, size, title, file_size, mtime_ns):
+    """只缓存判定；梯度不可用时没有足够的像素证据。"""
+    profile = crop.file_gradient(path)()
+    return profile is not None and crop.front_panel_box(*size, profile, path.stem, title)['method'] in NO_SPINE
 
-    标准比例上找到折痕的封套抽查几百张都切对了，默认不为它们取图。
-    """
+
+def layout_review_reasons(path, evidence, record, size):
+    """默认补判的本地依据。旧取景的结论仅在同尺寸且已知为 DMM 图时参与。"""
+    reasons = []
+    title = str(evidence.get('title') or record.get('title') or '')
+    if possible_logo_jacket(path, size):
+        reasons.append('logo-panel')
     ratio = size[0] / size[1]
-    method = (record.get('box') or {}).get('method')
-    return (not crop.RATIO_FALLBACK_MIN <= ratio <= crop.RATIO_FALLBACK_MAX
-            or method != crop.FOLD
-            or 'still' in (record.get('layout'), face.get('layout'))
-            or crop.is_vr_title(title))
+    if min(abs(ratio - aspect) for aspect in PROMOTIONAL_ASPECTS) < .015:
+        if code_letter_stem(path.stem) in SOD_STREAMING_PREFIXES:
+            reasons.append('sod-promo-format')
+        else:
+            try:
+                stat = path.stat()
+            except FileNotFoundError:
+                return ()
+            if _promo_without_spine(path, size, title, stat.st_size, stat.st_mtime_ns):
+                reasons.append('promo-without-spine')
+    if dmm_portrait_url(prior_url(path, evidence)):
+        if crop.is_vr_title(title):
+            reasons.append('dmm-vr')
+        if record.get('px') == list(size) and (record.get('box') or {}).get('method') == crop.RATIO:
+            reasons.append('dmm-ratio-crop')
+        face = read(path.with_suffix('.face.json'))
+        if any(item.get('px') == list(size) and item.get('layout') == 'still' for item in (record, face)):
+            reasons.append('dmm-still')
+    return tuple(reasons)
 
 
 def eligible(path: Path, *, every: bool, named: bool) -> dict | None:
     """这张封面要不要补判；要的话给出补判要用的来源证据（没有来源记录是 `{}`）。"""
     evidence = read(path.with_suffix('.scraping.json'))
-    url = str(evidence.get('source_url') or '')
+    url = prior_url(path, evidence)
     size = measure_image_file(path)
     record = crop.read_sidecar(path) or {}
     # 有来源地址却不是 DMM 横图：是别家的图，不碰。没有来源地址的留到补判时按番号查。
@@ -81,8 +106,7 @@ def eligible(path: Path, *, every: bool, named: bool) -> dict | None:
         return None  # 本机装的已经是竖版正封，没有横图要判
     if 'portrait' in record and crop.is_current(record, *size):
         return None
-    face = read(path.with_suffix('.face.json'))
-    return evidence if every or doubtful(record, face, size, str(evidence.get('title') or record.get('title') or '')) else None
+    return evidence if every or layout_review_reasons(path, evidence, record, size) else None
 
 
 def package_sleeve(evidence: dict, size: tuple[int, int], transport):
@@ -132,7 +156,7 @@ def judge(path: Path, evidence: dict, transport, backup: Path) -> dict:
     """补判一张：取 DMM 竖版图（与尺寸相近的 DVD 封套）重装这一组。原有整组先备份到 `backup`。"""
     size = measure_image_file(path)
     payload = path.read_bytes()
-    source = str(evidence.get('source_url') or '') or dmm_listing_url(transport, path.stem)
+    source = prior_url(path, evidence) or dmm_listing_url(transport, path.stem)
     if not source:
         return {'code': path.stem, 'status': 'no_portrait'}
     upgraded = package_sleeve({**evidence, 'source_url': source}, size, transport)
@@ -490,10 +514,13 @@ class CoverRepair:
         transport = HostLimitedTransport(SourceTransport(self.secrets_root), 1.0)
 
         def judge_all(items) -> None:
-            for path, evidence in items:
+            for path, _ in items:
                 step()
                 attempted.add(path.stem)
                 try:
+                    evidence = eligible(path, every=False, named=False)
+                    if evidence is None:
+                        continue
                     result = judge(path, evidence, transport, backup)
                 except Exception:  # noqa: BLE001 — 一部取不到不影响其余几部，下次再点重试
                     LOGGER.warning('Cover repair could not judge %s', path.stem, exc_info=True)

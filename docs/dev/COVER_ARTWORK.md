@@ -1,4 +1,4 @@
-<!-- translated-from: docs/zh-CN/dev/COVER_ARTWORK.md sha256:3c6464cc3bd0 -->
+<!-- translated-from: docs/zh-CN/dev/COVER_ARTWORK.md sha256:dc6051f357ef -->
 
 # Cover framing and official covers
 
@@ -71,7 +71,7 @@ More rules:
 - Blu-ray source titles, explicit edition tags, and image proportions together decide a narrower front cover ratio. The title is kept with the front cover box, and recomputing faces and front cover boxes reads the same edition.
 - Distribution landscape images from SOD-family labels are separately drawn two-column promo images, so DMM's DVD jacket is preferred across the board; the distribution image is used only when the jacket is clearly smaller (blurrier) (`jav_cover_fetch.PACKAGE_PREFERENCE`). The matching threshold is in `peach.jav_poster_crop.portrait_match`.
 - Manual boxes take precedence over the portrait front cover.
-- For installed covers, use `judge_cover_portraits.py` to judge them retroactively and replace jackets by the same rule. By default it only picks covers with nonstandard proportions, no fold found, or judged full-frame. Try it first on the copy that `--covers` points to.
+- For installed covers, use `judge_cover_portraits.py` to judge them retroactively and replace jackets by the same rule. Default selection uses local evidence: a possible logo panel, promotional proportions paired with an affected SOD series or a measured absence of a credible spine, or a known DMM image with a VR title, same-size ratio fallback crop, or same-size still-image record. Missing framing records can be rebuilt locally. Try it first on the copy that `--covers` points to.
 
 ## Fold criteria
 
@@ -107,7 +107,7 @@ The box expresses only the front cover itself. The page container is responsible
 
 After an existing user upgrades, existing covers are repaired automatically by the **Layout of installed covers** item in **Repairs** (`peach.cover_repair`, which shares the same logic with the three framing scripts). It only changes values the program computed, so it's handled as an automatic repair: a few minutes after the service starts it estimates the work, and if anything is pending it processes it in the background, cover by cover at the task center's speed level, resuming at the next start if it stopped midway.
 
-- Code covers that may have been misjudged get their portrait image judged retroactively, and distribution promo images are replaced by a DVD jacket of similar size. Covers without a source record look up DMM by code.
+- Code covers that may have been misjudged get their portrait image judged retroactively, and distribution promo images are replaced by a DVD jacket of similar size. Covers without a source record look up DMM by code only after passing the local image screen. Covers known to come from another site skip this layout check.
 - Sidecars that don't record the current `CROP_RULES` get their cut point recomputed.
 - Covers whose framing was judged full-frame get their main face and main body part searched again in the whole image.
 

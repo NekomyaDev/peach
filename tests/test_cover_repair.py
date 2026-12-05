@@ -81,6 +81,37 @@ class CoverRepairTests(unittest.TestCase):
         self.assertNotIn(current.stem, {path.stem for path, _ in plan["crop"]})
         self.assertNotIn(manual.stem, {path.stem for path, _ in plan["crop"]}, "手工框只有用户自己能换")
 
+    def test_missing_crop_or_nonstandard_ratio_alone_never_queues_a_layout_lookup(self):
+        normal = self.cover('SSIS-201')
+        odd = self.cover('NEW-202', size=(920, 538))
+        sod_normal = self.cover('START-203')
+        logo = self.cover('NEW-204')
+        promo = self.cover('STARS-205', size=(800, 564))
+        for target in (normal, odd, sod_normal, logo, promo):
+            target.with_suffix('.poster.json').unlink()
+        image = Image.new('RGB', (800, 538), 'white')
+        image.paste('red', (40, 150, 95, 190))
+        image.paste('navy', (440, 0, 676, 538))
+        image.save(logo)
+        plan = self.repair.plan()
+        self.assertCountEqual([p for p, _ in plan['judge']], [logo, promo])
+        self.assertIn(normal, [p for p, _ in plan['crop']])
+        self.assertIsNotNone(cover_repair.eligible(normal, every=True, named=False))
+        self.assertIsNotNone(cover_repair.eligible(odd, every=False, named=True))
+        # 旧成功日志能证明是非 DMM 图，即使有标志版线索也不按番号去 DMM 重查。
+        (self.covers.parent / 'cover-fetch-log.csv').write_text(
+            'code,result,url\nNEW-204,found,https://image.mgstage.com/test/pb_e_new-204.jpg\n')
+        self.assertIsNone(cover_repair.eligible(logo, every=False, named=False))
+
+    def test_unlogged_promo_canvas_requires_measured_pixels_without_a_spine(self):
+        target = self.cover('NEW-210', size=(800, 600))
+        target.with_suffix('.poster.json').unlink()
+        self.assertIsNone(cover_repair.eligible(target, every=False, named=False))
+        gradient = Image.linear_gradient('L').rotate(90).resize((800, 600)).convert('RGB')
+        gradient.save(target)
+        self.assertEqual(cover_repair.layout_review_reasons(target, {}, {}, gradient.size), ('promo-without-spine',))
+        self.assertIsNotNone(cover_repair.eligible(target, every=False, named=False))
+
     def test_cover_face_spine_and_crossing_text_read_the_same_image_under_unicode_path(self):
         reference = self.cover("SSIS-001")
         directory = self.covers / "中文封面"
@@ -118,6 +149,9 @@ class CoverRepairTests(unittest.TestCase):
     def test_a_cover_checked_without_a_dmm_portrait_is_not_pending_again(self):
         """素人系本来就没有 DMM 竖版图：查过一次记下，下次估算不再算待处理；图换了才再查。"""
         promo = self.cover("300MIUM-544", size=(800, 564))
+        promo.with_suffix('.scraping.json').write_text(json.dumps({
+            'source_url': 'https://pics.dmm.co.jp/digital/video/300mium00544/300mium00544pl.jpg',
+            'title': '【VR】作品'}))
         with patch.object(cover_repair, "judge", return_value={"code": promo.stem, "status": "no_portrait"}), \
                 patch("peach.spine_label.default_reader"), patch("peach.body_parts.default_detector", return_value=None), \
                 patch("peach.face_detect.FaceDetector"), patch.object(cover_repair, "HostLimitedTransport"), \
@@ -134,6 +168,9 @@ class CoverRepairTests(unittest.TestCase):
         """SBP-274 型：取到了竖版图，但老片只有 147×200，比不出结论，边车里没有判定，照样记下不再算待处理。"""
         promo = self.cover("SBP-274", size=(1920, 1080), record={"box": {"x0": 0, "y0": 0, "x1": 1920, "y1": 1080,
                                                                          "method": jav_poster_crop.NONE}})
+        promo.with_suffix('.scraping.json').write_text(json.dumps({
+            'source_url': 'https://pics.dmm.co.jp/digital/video/sbp00274/sbp00274pl.jpg'}))
+        promo.with_suffix('.face.json').write_text(json.dumps({'px': [1920, 1080], 'layout': 'still'}))
         judged = {"code": promo.stem, "status": "judged", "verdict": None, "package": False}
         with patch.object(cover_repair, "judge", return_value=judged), \
                 patch("peach.spine_label.default_reader"), patch("peach.body_parts.default_detector", return_value=None), \

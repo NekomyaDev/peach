@@ -222,6 +222,13 @@ def _possible_logo_jacket(target, stamp):
     return bool(panels and .72 < panels[0] < 1 and max(ImageStat.Stat(panels[1]).stddev) > 0)
 
 
+def possible_logo_jacket(target, size):
+    if not 1.35 <= size[0] / size[1] <= 1.9:
+        return False
+    stamp = _stamp(target)
+    return bool(stamp and _possible_logo_jacket(target, tuple(stamp)))
+
+
 def pending_snapshot_comparison(status):
     """空的来源路由表示只比较已知图址，续查仍须保持这个范围。"""
     return status.get('route_basis') == [[], []] and status.get('complete') is False
@@ -242,13 +249,10 @@ def stock_search_needed(target, evidence, size, status):
     if fetch.candidate_for(url).kind == fetch.PREVIEW_IMAGE:
         return True
     # SOD 的配信横图曾按像素面积胜过同番号的 DVD 封套。两项证据须同时满足。
-    if (code_letter_stem(target.stem) in ('start', 'stars', 'stzy') and fetch.dmm_portrait_url(url)
+    if (code_letter_stem(target.stem) in fetch.SOD_STREAMING_PREFIXES and fetch.dmm_portrait_url(url)
             and fetch.is_streaming_image(url)):
         return True
-    if not 1.35 <= size[0] / size[1] <= 1.9:
-        return False
-    stamp = _stamp(target)
-    return bool(stamp and _possible_logo_jacket(target, tuple(stamp)))
+    return possible_logo_jacket(target, size)
 
 
 def preferred(image, old, candidate, old_url):

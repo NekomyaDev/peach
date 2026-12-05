@@ -464,6 +464,7 @@ def official_image_candidates(url: str) -> list[Candidate]:
 #: 明显更糊）才用配信图。START-435 封套 2184×1466、配信图 2184×1542，用封套；STARS-776 的封套
 #: 只有 800×535，面积约 13%，照旧用配信图。
 PACKAGE_PREFERENCE = 2.0
+SOD_STREAMING_PREFIXES = frozenset(("start", "stars", "stzy"))
 
 _DMM_PORTRAIT = re.compile(r"pl\.jpg$", re.I)
 #: 竖版图只取这么大：高清那张 1536×2184 约 1 MB。
