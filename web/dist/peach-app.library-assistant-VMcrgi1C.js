@@ -1,7 +1,7 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "e084afae-b39c-4e83-a666-4fa3850f572e", e._sentryDebugIdIdentifier = "sentry-dbid-e084afae-b39c-4e83-a666-4fa3850f572e");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "c1c9d2ea-2771-4c5d-8a68-aa2d19cdf14a", e._sentryDebugIdIdentifier = "sentry-dbid-c1c9d2ea-2771-4c5d-8a68-aa2d19cdf14a");
 	} catch {}
 })();
 import { $2ec61d1d4f780267$export$a8a3e93435678ff9 as e, $43a3b93638fe5db9$export$b04be29aa201d4f5 as t, $49319ee1285aa241$export$2ce376c2cc3355c8 as n, $49319ee1285aa241$export$4b1545b4f2016d26 as r, $49319ee1285aa241$export$d9b273488cd8ce6f as i, $53e61d82d8b8611d$export$8b251419efc915eb as a, $542a13ca2fa5b484$export$5b6b19405a83ff9d as o, $806e559d0c2c64a0$export$105594979f116971 as s, $806e559d0c2c64a0$export$2c1b491743890dec as c, $806e559d0c2c64a0$export$472062a354075cee as l, $b4f18e3395fe64d7$export$3d96ec278d3efce4 as u, $b4f18e3395fe64d7$export$3e41faf802a29e71 as d, $b4f18e3395fe64d7$export$b2539bed5023c21c as f, $b4f18e3395fe64d7$export$e51a686c67fdaa2d as p, $e28ab3efe3e87743$export$1ff3c3f08ae963c0 as m, $ea3928288112382f$export$439d29a4e110a164 as h, $f2ff30fde7b014be$export$3ddf2d174ce01153 as g, $fe21c36db05242bb$export$a98f0dcb43a68a25 as _, $fe21c36db05242bb$export$d7b12c4107be0d61 as v, ACCOUNT_DASHBOARDS as y, AIProviderLogo as b, AI_ASSET_TASKS as x, AI_CONNECTIONS_KEY as S, AI_CONNECTIONS_URL as C, ASSISTANT_CHAT_BUBBLE as w, AVATAR_COLORS as T, AVATAR_EXPRESSIONS as E, AVATAR_SHAPES as D, ApiError as O, AssistantAvatar as k, AssistantFooter as ee, AssistantMascot as te, AssistantSuggestInput as ne, AssistantWorkspace as re, AttachmentThumb as ie, BC as ae, Button as A, ButtonLink as oe, CATALOG_ANY_FIELDS as se, CUSTOM_TASKS_URL as ce, CUSTOM_TASK_EDITOR_URL as j, Checkbox as le, Chip as ue, CodeBlock as de, DEFAULT_ASSISTANT_AVATAR as fe, DUPLICATES_KEY as pe, DUPLICATES_URL as M, DURATION_TAGS as N, DeleteIcon as me, Disclosure as he, EffortFlow as P, ErrorText as ge, ExternalLink as _e, FieldErrorText as ve, Fl as ye, HN as be, Help as xe, INTERFACE_LANGUAGES as Se, Icon$1 as Ce, Input as we, ItemEditDialog as Te, JZ as Ee, LibraryAIPanel as De, LibraryLabel as Oe, LinkButton as ke, MEDIA_SOURCE_ICONS as Ae, MENU_ITEM as je, MENU_ITEMS_CONTAINER as F, MENU_ITEM_INTERACTIVE as Me, MENU_POPOVER_SURFACE as Ne, MENU_POPOVER_WIDTH as I, MenuChevron as L, MenuDialog as Pe, ModalFrame as Fe, NR as Ie, Note as Le, Ov as R, P7 as Re, Pf as ze, QueryErrorNote as Be, R5 as Ve, RB as He, RadioDot as Ue, Rt as We, SearchComposer as Ge, SearchField as Ke, SearchResultSkeleton as qe, SearchWelcome as Je, SearchWorks as Ye, SegmentBar as Xe, SegmentedControl as Ze, SegmentedControlItem as Qe, Select$1 as $e, SelectItem$1 as et, SettingsCard as tt, SourceMark as nt, Switch as rt, TableDateBound as it, Textarea as at, UB as ot, UploadProgress as st, Wt as ct, Xt as lt, Yt as ut, __commonJSMin as dt, __exportAll as ft, __toESM as pt, aiConnectionModelOptions as mt, aiMethodLabel as ht, aiModelLabel as gt, aiProviderId as _t, aiSearchModelsKey as vt, apiGet as yt, apiSend as bt, appSettingsStore as xt, applySavedItem as St, assistantCopy as z, assistantLanguage as Ct, b1 as wt, busyProps as Tt, c4 as Et, cardClass as Dt, cc as Ot, copyTextToClipboard as kt, coverUrl as At, cx as B, e0 as jt, encodeFile as Mt, errorMessage as Nt, f2 as Pt, fetchItem as Ft, fileDropHandlers as It, groupAIProviders as Lt, i2 as Rt, iE as zt, interfaceLanguage as Bt, isAIConnectionUnconfigured as Vt, isDefaultAssistantAvatar as Ht, itemKey as Ut, l5 as Wt, lc as Gt, mM as Kt, matchesAIModel as qt, modelIsVisible as Jt, motion as Yt, o2 as Xt, onLibraries as Zt, outsideTableDateBound as Qt, p as $t, preferredAIConnection as en, publishedLibraries as tn, pv as nn, readAIModelVisibility as rn, readAssistantProfile as an, require_jsx_runtime as on, require_react as sn, require_react_dom as cn, s7 as ln, snapshotSearchResult as un, t as V, t3 as dn, tagLabel as fn, toast as pn, uniqueLibraryWorks as mn, uo as hn, useAIConnectionModels as gn, useAIModelVisibility as _n, useAccountUsage as vn, useAction as yn, useCustomTasks as bn, useQueries as xn, useQuery as Sn, useQueryClient as Cn, useReducedMotion as wn, useTemplateCopy as Tn, validRange as En, visibleAIModels as Dn, workTitle as On, writeColumnFilters as kn } from "./peach-app.js";
@@ -6967,18 +6967,17 @@ function $d(e, t, n) {
 }
 // node_modules/mdast-util-to-markdown/lib/util/html-kind.js
 function ef(e) {
-	if (e.charCodeAt(0) !== 60) return;
-	let t = e.charCodeAt(1);
-	if (t === 33) {
-		let t = e.charCodeAt(2);
-		return t === 45 ? 2 : t === 91 ? 5 : J(t) ? 4 : void 0;
-	}
-	if (t === 63) return 3;
-	let n = t === 47, r = n ? 2 : 1, i = r, a = e.charCodeAt(i);
-	if (!J(a)) return;
-	for (; a === 45 || Y(a);) a = e.charCodeAt(++i);
-	let o = e.slice(r, i).toLowerCase();
-	return !n && a !== 47 && ls.includes(o) ? 1 : cs.includes(o) ? 6 : 7;
+	let t = 0, n = e.charCodeAt(t);
+	for (; n === 9 || n === 32;) n = e.charCodeAt(++t);
+	if (n !== 60) return;
+	if (n = e.charCodeAt(++t), n === 33) return n = e.charCodeAt(++t), n === 45 ? 2 : n === 91 ? 5 : J(n) ? 4 : void 0;
+	if (n === 63) return 3;
+	let r = n === 47;
+	if (r && (n = e.charCodeAt(++t)), !J(n)) return;
+	let i = t;
+	for (; n === 45 || Y(n);) n = e.charCodeAt(++t);
+	let a = e.slice(i, t).toLowerCase();
+	return !r && n !== 47 && ls.includes(a) ? 1 : cs.includes(a) ? 6 : 7;
 }
 // node_modules/mdast-util-to-markdown/lib/util/container-phrasing.js
 var tf = /* @__PURE__ */ new Map([["*", !1], ["_", !0]]);
@@ -7169,16 +7168,23 @@ function pf(e, t, n, r) {
 			a && a === Xd(n) && af([e], !0), a = void 0, i.push(e), e.value && (o = Zd(e.value));
 			continue;
 		}
-		let c = t.get(n) || n.sequences[0], l = c.charAt(0), u = e[s + 1], d = o, f = Xd(u === void 0 ? r : typeof u == "string" ? u : t.get(u) || u.sequences[0]), p = pf(n.children, t, c, c), m = p[0].value, h = $d(d.charCodeAt(d.length - 1), m.charCodeAt(0), l);
-		h.inside && af(p, !0);
-		let g = Zd(p[p.length - 1].value), _ = $d(f.charCodeAt(0), g.charCodeAt(g.length - 1), l);
-		_.inside && af(p, !1), h.outside && d !== "\n" && d !== "\r" && af(i, !1), _.outside && (a = f), i.push({
+		let c = t.get(n) || n.sequences[0], l = c.charAt(0), u = e[s + 1], d = o, f = Xd(u === void 0 ? r : typeof u == "string" ? u : t.get(u) || u.sequences[0]), p = pf(n.children, t, c, c), m = p.length;
+		for (; m && p[m - 1].value === "\\\n";) m--;
+		let h = p.splice(m);
+		if (h.length > 0 && (f = "\\"), p.length === 0) {
+			i.push(...h), o = "\n";
+			continue;
+		}
+		let g = p[0].value, _ = $d(d.charCodeAt(d.length - 1), g.charCodeAt(0), l);
+		_.inside && af(p, !0);
+		let v = Zd(p[p.length - 1].value), y = $d(f.charCodeAt(0), v.charCodeAt(v.length - 1), l);
+		y.inside && af(p, !1), _.outside && d !== "\n" && d !== "\r" && af(i, !1), y.outside && (a = f), i.push({
 			value: c,
 			attention: n
 		}, ...p, {
 			value: c,
 			attention: n
-		}), o = c.charAt(c.length - 1);
+		}, ...h), o = h.length > 0 ? "\n" : c.charAt(c.length - 1);
 	}
 	return i;
 }
@@ -12044,4 +12050,4 @@ function dg({ recent: e, historyEnabled: t, active: n, busy: r, create: i, openR
 }
 export { cg as LibraryAssistant };
 
-//# debugId=e084afae-b39c-4e83-a666-4fa3850f572e
+//# debugId=c1c9d2ea-2771-4c5d-8a68-aa2d19cdf14a
