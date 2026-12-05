@@ -3,9 +3,10 @@
 - `expire`：`status:needs-verification` 满 21 天、`status:needs-info` 满 30 天，且这段时间里 issue 作者
   没有评论的开放 issue，留言说明后关闭（前者 Completed，后者 Not planned），并去掉该标签。计时从 timeline
   里该标签最近一次 `labeled` 事件算起；带 `status:keep-open` 的不处理。
-- `release`：取本次标签与上一个已发布版本之间提交消息里独立成行的 `Refs #N`（只认本仓库），对仍开放的
+- `release`：取本次标签与上一个已发布版本之间提交消息里独立成行的 `Completes #N`（只认本仓库），对仍开放的
   issue：作者是维护者的留言「已在该版本发布」后以 Completed 关闭；外部作者的加 `status:needs-verification`
-  （已有时先去掉再加，让计时从本次发版重新开始）并请对方升级确认，交给 `expire` 计时。
+  （已有时先去掉再加，让计时从本次发版重新开始）并请对方升级确认，交给 `expire` 计时。`Refs #N` 只做关联，
+  表示部分进展，发版时不触发动作；`Completes` 也不是 GitHub 的自动关闭关键词，合入时不会关单。
 
 判定是纯函数，GitHub 读写集中在 `GitHub` 类里。说明评论中英双语，文字在 `scripts/locales/<语言>/dev.json`。
 """
@@ -46,7 +47,7 @@ EXPIRY = {
 }
 #: 发版评论里的隐藏标记：同一版本重复触发（`release` 与 `workflow_run` 先后到达）时不重复处理。
 RELEASE_MARK = "<!-- peach-issue-lifecycle: released {tag} -->"
-REFS_LINE = re.compile(r"^\s*refs?\s*[:：]?\s+(.+)$", re.I | re.M)
+COMPLETES_LINE = re.compile(r"^\s*completes\s*[:：]?\s+(.+)$", re.I | re.M)
 REFERENCE = re.compile(r"(?<![\w/#])(?:([\w.-]+/[\w.-]+))?#(\d+)\b")
 
 
@@ -98,11 +99,11 @@ def expire_plan(issue: dict, events: list[dict], label: str, now: datetime) -> P
                 [("comment", bilingual(notice)), ("remove_label", label), ("close", close_reason)])
 
 
-def release_refs(messages: list[str], repository: str = REPOSITORY) -> list[int]:
-    """提交消息里独立成行的 `Refs #N` / `Refs owner/repo#N`，只留本仓库的编号。"""
+def completed_refs(messages: list[str], repository: str = REPOSITORY) -> list[int]:
+    """提交消息里独立成行的 `Completes #N` / `Completes owner/repo#N`，只留本仓库的编号。"""
     found = set()
     for message in messages:
-        for line in REFS_LINE.findall(message):
+        for line in COMPLETES_LINE.findall(message):
             for repo, number in REFERENCE.findall(line):
                 if not repo or repo.casefold() == repository.casefold():
                     found.add(int(number))
@@ -202,12 +203,12 @@ def run_release(github: GitHub, tag: str) -> tuple[dict, list[Plan]]:
     current = next((release for release in releases
                     if release["tag_name"] == tag and not release.get("draft") and release.get("published_at")), None)
     previous = previous_release(releases, tag)
-    summary = {"tag": tag, "previous": previous, "published": current is not None, "refs": []}
+    summary = {"tag": tag, "previous": previous, "published": current is not None, "completes": []}
     if current is None or previous is None:
         return summary, []
-    summary["refs"] = release_refs(commit_messages(previous, tag), github.repository)
+    summary["completes"] = completed_refs(commit_messages(previous, tag), github.repository)
     plans = []
-    for number in summary["refs"]:
+    for number in summary["completes"]:
         issue = github.issue(number)
         if issue.get("state") != "open" or issue.get("pull_request"):
             continue

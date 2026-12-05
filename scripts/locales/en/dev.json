@@ -549,14 +549,14 @@
     "noticeIdsHelp": "Issue comment list file; prints, one per line, the notice comments to minimize"
   },
   "issue_lifecycle": {
-    "description": "Issue expiry and release handling: expire closes needs-verification and needs-info issues that are past due without a reply from the author; release handles issues referenced by Refs lines in the commits of this release. GitHub writes go through gh api; --dry-run only prints the actions.",
+    "description": "Issue expiry and release handling: expire closes needs-verification and needs-info issues that are past due without a reply from the author; release handles issues marked done by Completes lines in the commits of this release. GitHub writes go through gh api; --dry-run only prints the actions.",
     "repoHelp": "Target repository; defaults to GH_REPO",
     "dryRunHelp": "Only print the actions; make no GitHub writes",
     "expireHelp": "Close status:needs-verification and status:needs-info issues that are past due without a reply from the author",
-    "releaseHelp": "Handle issues referenced by Refs lines in commits between this and the previous published release",
+    "releaseHelp": "Handle issues marked done by Completes lines in commits between this and the previous published release",
     "tagHelp": "Tag of the published release, such as v0.64.0",
-    "verificationExpired": "The fix is in a published release and there has been no feedback for 21 days, so this is closed for now. If you can still reproduce it, reply here or reopen it.",
-    "infoExpired": "The requested information has not been provided for 30 days, so this is closed for now. Reply here or reopen it once you have the details.",
+    "verificationExpired": "The fix is in a published release and there has been no feedback for 21 days, so this is closed for now. If you can still reproduce it, reply here.",
+    "infoExpired": "The requested information has not been provided for 30 days, so this is closed for now. Reply here once you have the details.",
     "releasedMaintainer": "Released in [{{tag}}]({{url}}).",
     "releasedExternal": "The fix is released in [{{tag}}]({{url}}). Please upgrade and confirm whether the problem is solved. Without feedback for 21 days, this closes automatically."
   },

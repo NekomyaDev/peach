@@ -38,6 +38,10 @@ class ExpireTests(unittest.TestCase):
         self.assertIn("21 days", comment)
         self.assertIn("满 21 天", comment)
         self.assertLess(comment.index("21 days"), comment.index("满 21 天"))
+        # 外部作者重开不了维护者关闭的 issue，说明只请对方回复。
+        self.assertIn("reply here", comment)
+        self.assertNotIn("reopen", comment.casefold())
+        self.assertNotIn("重新打开", comment)
 
     def test_待补信息满30天以不计划关闭不满不动(self):
         info = issue(labels=(lifecycle.NEEDS_INFO,))
@@ -97,13 +101,13 @@ class ExpireTests(unittest.TestCase):
 class ReleaseTests(unittest.TestCase):
     URL = "https://github.com/peach-mitao/peach/releases/tag/v0.65.0"
 
-    def test_只认独立成行的本仓库引用(self):
+    def test_只认独立成行的本仓库完成标记(self):
         messages = [
-            "Merge branch 'agent/x' (#30)\n\nRefs #12\nRefs: #13, #14\n",
-            "fix: x\n\nRefs peach-mitao/peach#15\nRefs peach-mitao/peach-roadmap#16\nrefs other/repo#17\n",
-            "docs: 提到 #18 但不是关联行\n  Refs #19\nPrefs #20\n",
+            "Merge branch 'agent/x' (#30)\n\nCompletes #12\nCompletes: #13, #14\nRefs #21\n",
+            "fix: x\n\nCompletes peach-mitao/peach#15\nCompletes peach-mitao/peach-roadmap#16\ncompletes other/repo#17\n",
+            "docs: 提到 #18 但不是关联行，Completes #22 也不在行首\n  Completes #19\nIncompletes #20\nComplete #23\n",
         ]
-        self.assertEqual(lifecycle.release_refs(messages, "peach-mitao/peach"), [12, 13, 14, 15, 19])
+        self.assertEqual(lifecycle.completed_refs(messages, "peach-mitao/peach"), [12, 13, 14, 15, 19])
 
     def test_上一个已发布版本按发布时间取并跳过草稿(self):
         releases = [{"tag_name": "v0.63.0", "published_at": "2026-11-27T00:00:00Z"},
@@ -146,11 +150,11 @@ class ReleaseTests(unittest.TestCase):
         with mock.patch.object(github, "releases", return_value=releases), \
                 mock.patch.object(github, "issue", side_effect=issues.get), \
                 mock.patch.object(github, "comments", return_value=[]), \
-                mock.patch.object(lifecycle, "commit_messages", return_value=["x\n\nRefs #12\nRefs #13\nRefs #14\nRefs #15"]) as log, \
+                mock.patch.object(lifecycle, "commit_messages", return_value=["x\n\nCompletes #12\nCompletes #13\nCompletes #14\nCompletes #15\nRefs #16"]) as log, \
                 mock.patch.object(lifecycle, "gh") as gh:
             summary, plans = lifecycle.run_release(github, "v0.65.0")
         log.assert_called_once_with("v0.64.0", "v0.65.0")
-        self.assertEqual(summary["refs"], [12, 13, 14, 15])
+        self.assertEqual(summary["completes"], [12, 13, 14, 15])
         self.assertEqual([(plan.number, plan.reason) for plan in plans], [(12, "external"), (14, "maintainer")])
         gh.assert_not_called()
 
