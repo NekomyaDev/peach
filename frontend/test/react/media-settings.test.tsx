@@ -140,6 +140,15 @@ describe('媒体目录', () => {
     }
   });
 
+  it('保存并扫描提交当前目录并排队扫描', async () => {
+    const fetcher = fetchMock(200, { saved: true, url: '/', revision: 'rev-2' });
+    vi.stubGlobal('fetch', fetcher);
+    const host = await open();
+    await click(buttonNamed('保存并扫描', host));
+    await settle();
+    expect(sentBody(fetcher).scan_now).toBe(true);
+  });
+
   it('保存 SMB 来源保留目录身份，密码输入保持为空', async () => {
     const fetcher = fetchMock(200, { saved: true, url: '/', revision: 'rev-2' });
     vi.stubGlobal('fetch', fetcher);

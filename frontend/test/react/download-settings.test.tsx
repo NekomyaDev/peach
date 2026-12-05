@@ -1,11 +1,17 @@
 import { act } from 'react';
-import { expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
+import { notifyManager } from '@tanstack/react-query';
+
+import { queryClient } from '../../src/query/client';
 
 import { DownloadSettings } from '../../src/react/settings/download-settings';
 import type { DownloadCheckReport, DownloadSettingsState } from '../../src/react/bundle';
 import { actionOrder, buttonNamed, click, fetchMock, mount, mountRoot, pending, section, sentBody, settle, submit, type } from './render';
 
 vi.mock('../../src/react/settings/jav-browser-settings', () => ({ JavBrowserSettings: () => null }));
+
+notifyManager.setScheduler(notify => notify());
+afterEach(() => queryClient.clear());
 
 const state = (patch: Partial<DownloadSettingsState> = {}): DownloadSettingsState => ({
   available: true,
@@ -79,8 +85,20 @@ const field = (host: HTMLElement, label: string) =>
 const enterCloudToken = (host: HTMLElement) => type(field(host, 'CloudDrive2 API 令牌'), 'fixture-token');
 
 it('读取本机配置只预填当前下载器，改填远端地址后移除本机建议', async () => {
-  const fetcher = fetchMock(200, { found: true, address: 'http://127.0.0.1:8080', username: 'local-user',
-    save_path: '/media/downloads', rpc_enabled: false });
+  const fetcher = vi.fn(async (url: string) => {
+    let body;
+    if (url.endsWith('/qbittorrent/detect')) {
+      body = { found: true, address: 'http://127.0.0.1:8080', username: 'local-user',
+        save_path: '/media/downloads', rpc_enabled: false };
+    } else if (url.endsWith('/clouddrive/local')) {
+      body = { address: '' };
+    } else if (url.endsWith('/profile')) {
+      body = { found: false };
+    } else {
+      throw new Error(url);
+    }
+    return { ok: true, status: 200, json: async () => body };
+  });
   vi.stubGlobal('fetch', fetcher);
   const host = await mount(<DownloadSettings initial={state({ local_client_detection: true })} receipt={vi.fn()} />);
   await settle();
@@ -163,13 +181,15 @@ it('光鸭媒体库只显示适用的字段，纯本地库没有云服务时隐�
 it('本地库先打开，再启动 CloudDrive2，自动发现地址并显示配置入口', async () => {
   vi.useFakeTimers();
   try {
-    const fetcher = fetchMock(200, { address: '' });
+    let cloudAddress = '';
+    const fetcher = vi.fn(async (url: string) => ({ ok: true, status: 200, json: async () =>
+      url.endsWith('/clouddrive/local') ? { address: cloudAddress } : { found: false } }));
     vi.stubGlobal('fetch', fetcher);
     const host = await mount(<DownloadSettings initial={state({ media_sources: ['local'], local_client_detection: true,
       qbittorrent: { ...state().qbittorrent, address: 'http://localhost:8080' },
       config: { ...state().config, clouddrive_address: '' } })} receipt={vi.fn()} />);
     expect(field(host, 'CloudDrive2 地址')).toBeNull();
-    fetcher.mockImplementation(async () => ({ ok: true, status: 200, json: async () => ({ address: 'http://127.0.0.1:29798' }) }));
+    cloudAddress = 'http://127.0.0.1:29798';
     await act(async () => { await vi.advanceTimersByTimeAsync(30_001); });
     expect(field(host, 'CloudDrive2 地址')?.value).toBe('http://127.0.0.1:29798');
     expect(fetcher.mock.calls.filter(call => call[0] === '/api/configuration/downloads/clouddrive/local')).toHaveLength(2);

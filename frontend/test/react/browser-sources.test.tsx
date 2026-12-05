@@ -44,7 +44,7 @@ it('添加浏览器的表单取消在左、添加在右', async () => {
 
 it('暂停读取只提交停用当前来源，已有记录留在本机', async () => {
   const modal = vi.spyOn(legacyUi, 'confirmModal');
-  const fetcher = vi.fn(async (_url: string, options?: RequestInit) => new Response(JSON.stringify({ dashboard:{} })));
+  const fetcher = vi.fn(async (_url: string, _options?: RequestInit) => new Response(JSON.stringify({ dashboard: {} })));
   vi.stubGlobal('fetch', fetcher);
   const host = await open();
   await click(host.querySelector('button[aria-label$=" Chrome"]'));

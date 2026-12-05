@@ -12,7 +12,7 @@ from . import download_profiles
 from .downloads import (
     CLOUDDRIVE_CREDENTIAL, MAX_WAIT_HOURS, PIKPAK_CREDENTIAL, QBITTORRENT_CREDENTIAL,
     DownloadError, DownloadService, Landing, OfflineProvider, Problem, clean_address,
-    normalise_local_target, normalise_target, problem_codes, submit_offline_download,
+    normalise_target, problem_codes, submit_offline_download,
 )
 from .follow_secrets import CredentialError, CredentialStore
 from .repository import LedgerDatabase
@@ -227,6 +227,105 @@ def settings_payload(service: DownloadService, declared_roots, *, local_only=Fal
     }
 
 
+def configure_local_client(service, roots, key, action, body):
+    from . import downloads_rpc_settings as rpc
+    if key not in download_profiles.CLIENTS:
+        raise UserValueError("errors.webDownloads.unknownChannel", {"key": key})
+    if action == "profile":
+        return rpc.public_profile(service, key, body)
+    if action == "forget" and key != "clouddrive2":
+        rpc.forget_password(service, key, body)
+    elif key == "qbittorrent" and action == "save":
+        return save_settings(service, body, roots, section=key)
+    elif key in rpc.RPC_PROVIDERS and action in {"save", "check"}:
+        report = rpc.configure_rpc(service, roots, key, action, body)
+        if report is not None:
+            return report
+    else:
+        raise UserValueError("errors.webDownloads.unknownChannel", {"key": key})
+    return settings_payload(service, roots, local_only=True)
+
+
+def _cloud_credentials(service, config, body, info):
+    cloud_owner = str(info.UserName) if info else ""
+    previous = download_profiles.current(service, "clouddrive2")
+    download_profiles.remember(service.credentials, "clouddrive2", previous)
+    profile = download_profiles.cloud_profile(service, config.clouddrive_address, cloud_owner)
+    token = str(body.get("token") or "").strip() or profile.get("token", "")
+    if body.get("clear_token") is True:
+        token = ""
+    # 地址和账号未改且临时离线时，保存其他设置保留已授权凭据；不会用它向未知目标发请求。
+    same_endpoint = download_profiles.origin(previous.get("address")) == download_profiles.origin(config.clouddrive_address)
+    if info is None and same_endpoint and not body.get("clear_token") and not body.get("token"):
+        token = previous.get("token", "")
+        cloud_owner = previous.get("username", "")
+    return {"address": config.clouddrive_address, "token": token, "username": cloud_owner}
+
+
+def _qbittorrent_credentials(service, config, body):
+    previous = download_profiles.current(service, "qbittorrent")
+    download_profiles.remember(service.credentials, "qbittorrent", previous)
+    username = body.get("qbittorrent_username")
+    username = str(username).strip() if username is not None else None
+    profile = download_profiles.lookup(service, "qbittorrent", config.qbittorrent_address, username)
+    password = str(body.get("qbittorrent_password") or profile.get("password", ""))
+    if body.get("clear_qbittorrent_password") is True:
+        password = ""
+    return {"address": config.qbittorrent_address,
+            "username": profile.get("username", "") if username is None else username,
+            "password": password}
+
+
+def _persist_settings(service, config, updates):
+    # 旧版无地址标记的凭据先绑定当前目标。中断或重试时不会向另一台主机发送旧凭据。
+    for key in updates:
+        previous = download_profiles.current(service, key)
+        address = previous.get("address", "")
+        if address and download_profiles.origin(address) != download_profiles.origin(updates[key]["address"]):
+            service.credentials.clear("download-" + key)
+    service.settings._write(config)
+    service.config = config
+    for key, values in updates.items():
+        service.credentials.save("download-" + key, values)
+        download_profiles.remember(service.credentials, key, download_profiles.current(service, key))
+
+
+def _cloud_save_report(service, config, body):
+    from .downloads_clouddrive import empty_report
+    try:
+        report = check_clouddrive(service, {
+            "clouddrive_address": config.clouddrive_address,
+            "target": config.targets.get("115", ""), "pikpak_root": config.pikpak_root,
+            "pikpak_account": body.get("pikpak_account") is True})
+    except DownloadError as error:
+        report = empty_report(config.clouddrive_address, [Problem.of(error)])
+    suggested = report.get("suggested_target")
+    if not config.targets.get("115") and suggested and suggested.get("exists"):
+        with service._settings_lock:
+            latest = service.config
+            if latest.clouddrive_address == config.clouddrive_address and latest.targets == config.targets:
+                updated = replace(latest, targets={**latest.targets, "115": suggested["path"]})
+                service.settings._write(updated)
+                service.config = updated
+                download_profiles.remember(service.credentials, "clouddrive2", download_profiles.current(service, "clouddrive2"))
+    return report
+
+
+def _qbittorrent_save_report(service, config, values, declared_roots):
+    if not all((config.qbittorrent_address, config.qbittorrent_save_path, config.qbittorrent_media_root)):
+        return None
+    qbittorrent_report = check_qbittorrent(service, {
+        "qbittorrent_address": config.qbittorrent_address,
+        "qbittorrent_username": values["username"]}, declared_roots)
+    if qbittorrent_report["ok"] and not values["password"]:
+        with service._settings_lock:
+            current = download_profiles.current(service, "qbittorrent")
+            if current.get("address") == config.qbittorrent_address and not current.get("password") and (
+                    current.get("username", "") == values["username"]):
+                service.credentials.save(QBITTORRENT_CREDENTIAL, {**values, "anonymous": "true"})
+    return qbittorrent_report
+
+
 def save_settings(service: DownloadService, body: dict, declared_roots, section="legacy") -> dict:
     """云端和本地分别保存、检查；旧客户端仍可用原入口同时提交所有字段。"""
     if not isinstance(body, dict):
@@ -237,7 +336,6 @@ def save_settings(service: DownloadService, body: dict, declared_roots, section=
     from .downloads_clouddrive import public_info
     cloud_address = clean_address(body.get("clouddrive_address", service.config.clouddrive_address)) if cloud else ""
     info = public_info(cloud_address) if cloud_address else None
-    cloud_owner = str(info.UserName) if info else ""
     with service._settings_lock:
         old = service.config
         combined = {**old.payload(), **body}
@@ -253,71 +351,14 @@ def save_settings(service: DownloadService, body: dict, declared_roots, section=
                     raise UserValueError("labels.downloadsQbittorrent.mediaRootMissing")
         updates = {}
         if cloud:
-            previous = download_profiles.current(service, "clouddrive2")
-            download_profiles.remember(service.credentials, "clouddrive2", previous)
-            profile = download_profiles.cloud_profile(service, config.clouddrive_address, cloud_owner)
-            token = str(body.get("token") or "").strip() or profile.get("token", "")
-            if body.get("clear_token") is True:
-                token = ""
-            # 地址和账号未改且临时离线时，保存其他设置保留已授权凭据；不会用它向未知目标发请求。
-            same_endpoint = download_profiles.origin(previous.get("address")) == download_profiles.origin(config.clouddrive_address)
-            if info is None and same_endpoint and not body.get("clear_token") and not body.get("token"):
-                token = previous.get("token", "")
-                cloud_owner = previous.get("username", "")
-            updates["clouddrive2"] = {"address": config.clouddrive_address, "token": token, "username": cloud_owner}
+            updates["clouddrive2"] = _cloud_credentials(service, config, body, info)
         if qb:
-            previous = download_profiles.current(service, "qbittorrent")
-            download_profiles.remember(service.credentials, "qbittorrent", previous)
-            username = body.get("qbittorrent_username")
-            username = str(username).strip() if username is not None else None
-            profile = download_profiles.lookup(service, "qbittorrent", config.qbittorrent_address, username)
-            password = str(body.get("qbittorrent_password") or profile.get("password", ""))
-            if body.get("clear_qbittorrent_password") is True:
-                password = ""
-            updates["qbittorrent"] = {"address": config.qbittorrent_address,
-                                      "username": profile.get("username", "") if username is None else username,
-                                      "password": password}
-        # 旧版无地址标记的凭据先绑定当前目标。中断或重试时不会向另一台主机发送旧凭据。
-        for key in updates:
-            previous = download_profiles.current(service, key)
-            address = previous.get("address", "")
-            if address and download_profiles.origin(address) != download_profiles.origin(updates[key]["address"]):
-                service.credentials.clear("download-" + key)
-        service.settings._write(config)
-        service.config = config
-        for key, values in updates.items():
-            service.credentials.save("download-" + key, values)
-            download_profiles.remember(service.credentials, key, download_profiles.current(service, key))
+            updates["qbittorrent"] = _qbittorrent_credentials(service, config, body)
+        _persist_settings(service, config, updates)
     report = None
     if cloud and "token" in service.credentials.describe(CLOUDDRIVE_CREDENTIAL)["fields"]:
-        from .downloads_clouddrive import empty_report
-        try:
-            report = check_clouddrive(service, {
-                "clouddrive_address": config.clouddrive_address,
-                "target": config.targets.get("115", ""), "pikpak_root": config.pikpak_root,
-                "pikpak_account": body.get("pikpak_account") is True})
-        except DownloadError as error:
-            report = empty_report(config.clouddrive_address, [Problem.of(error)])
-        suggested = report.get("suggested_target")
-        if not config.targets.get("115") and suggested and suggested.get("exists"):
-            with service._settings_lock:
-                latest = service.config
-                if latest.clouddrive_address == config.clouddrive_address and latest.targets == config.targets:
-                    updated = replace(latest, targets={**latest.targets, "115": suggested["path"]})
-                    service.settings._write(updated)
-                    service.config = updated
-                    download_profiles.remember(service.credentials, "clouddrive2", download_profiles.current(service, "clouddrive2"))
-    qbittorrent_report = None
-    if qb and config.qbittorrent_address and config.qbittorrent_save_path and config.qbittorrent_media_root:
-        qbittorrent_report = check_qbittorrent(service, {
-            "qbittorrent_address": config.qbittorrent_address,
-            "qbittorrent_username": updates["qbittorrent"]["username"]}, declared_roots)
-        if qbittorrent_report["ok"] and not updates["qbittorrent"]["password"]:
-            with service._settings_lock:
-                current = download_profiles.current(service, "qbittorrent")
-                if current.get("address") == config.qbittorrent_address and not current.get("password") and (
-                        current.get("username", "") == updates["qbittorrent"]["username"]):
-                    service.credentials.save(QBITTORRENT_CREDENTIAL, {**updates["qbittorrent"], "anonymous": "true"})
+        report = _cloud_save_report(service, config, body)
+    qbittorrent_report = _qbittorrent_save_report(service, config, updates["qbittorrent"], declared_roots) if qb else None
     return {**settings_payload(service, declared_roots, local_only=not cloud), "report": report,
             "qbittorrent_report": qbittorrent_report}
 

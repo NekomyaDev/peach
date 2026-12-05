@@ -1659,7 +1659,7 @@ class BrowserTests(unittest.TestCase):
         path = "/api/configuration/jav-browser/release"
         for payload, expected in [({"id": 600821, "version": "0.7.23"}, "0.7.23"),
                                   ({"id": 17, "version": "1.2.3"}, None), ({}, None), (None, None)]:
-            def remote(request):
+            def remote(request, payload=payload):
                 self.assertEqual(str(request.url), SLEAZY_METADATA)
                 self.assertNotIn("authorization", request.headers)
                 if payload is None:

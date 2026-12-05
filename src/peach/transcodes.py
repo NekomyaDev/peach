@@ -351,52 +351,18 @@ class TranscodeService:
             self.cache_root.mkdir(parents=True, exist_ok=True)
             temporary = target.with_name(f"{target.stem}.{uuid.uuid4().hex}.tmp.mp4")
             deadline = time.monotonic() + TRANSCODE_TIMEOUT_SECONDS
-            last_detail = ""
-            last_diagnostics = {}
-            last_error = None
-            completed = False
             try:
                 with self._slots:
                     self._raise_if_cancelled(session, registry)
                     if profile is None:
                         # 和起播前那几处共用画像缓存：探不动的片子冷却期内不再在转码槽里等满一次 ffprobe。
                         profile = self._profile_for(source, session, registry, stat)
-                    for attempt in self._attempts(
+                    attempts = self._attempts(
                         choice.path, source, temporary, profile, max_height,
                         decode if copy else frozenset(), remux_only=remux_only,
-                    ):
-                        temporary.unlink(missing_ok=True)
-                        try:
-                            returncode, _stdout, stderr = self._execute(
-                                attempt.command,
-                                session=session,
-                                registry=registry,
-                                deadline=deadline,
-                                label=attempt.name,
-                            )
-                        except (TranscodeCancelled, TranscodeCapacityDenied):
-                            raise
-                        except (OSError, TranscodeUnavailable) as exc:
-                            last_detail = f"{attempt.name}: {exc}"
-                            last_diagnostics = getattr(exc, 'diagnostics', {})
-                            last_error = exc
-                            if time.monotonic() >= deadline:
-                                break
-                            continue
-                        if (returncode == 0 and temporary.is_file()
-                                and temporary.stat().st_size):
-                            temporary.replace(target)
-                            logger.info("Full transcode finished: %s", attempt.name)
-                            completed = True
-                            break
-                        detail = (stderr or b"").decode("utf-8", "replace")[-1000:]
-                        last_detail = f"{attempt.name}: {detail or 'ffmpeg failed'}"
-                        last_diagnostics = {'reason': 'ffmpeg_error', 'returncode': returncode,
-                                            'stderr': detail, 'attempt': attempt.name}
-                        last_error = None
-                if not completed:
-                    raise TranscodeUnavailable(last_detail or "ffmpeg failed",
-                                               diagnostics=last_diagnostics) from last_error
+                    )
+                    self._write_cache(attempts, temporary, target, session=session,
+                                      registry=registry, deadline=deadline)
             finally:
                 temporary.unlink(missing_ok=True)
 
@@ -404,6 +370,43 @@ class TranscodeService:
                 if stale != target:
                     stale.unlink(missing_ok=True)
             return target, True
+
+    def _write_cache(self, attempts, temporary: Path, target: Path, *, session: str, registry, deadline: float):
+        """依次尝试可用编码方案，只发布完整的 MP4，全部失败时保留最后一次诊断。"""
+        last_detail = ""
+        last_diagnostics = {}
+        last_error = None
+        for attempt in attempts:
+            temporary.unlink(missing_ok=True)
+            try:
+                returncode, _stdout, stderr = self._execute(
+                    attempt.command,
+                    session=session,
+                    registry=registry,
+                    deadline=deadline,
+                    label=attempt.name,
+                )
+            except (TranscodeCancelled, TranscodeCapacityDenied):
+                raise
+            except (OSError, TranscodeUnavailable) as exc:
+                last_detail = f"{attempt.name}: {exc}"
+                last_diagnostics = getattr(exc, 'diagnostics', {})
+                last_error = exc
+                if time.monotonic() >= deadline:
+                    break
+                continue
+            if (returncode == 0 and temporary.is_file()
+                    and temporary.stat().st_size):
+                temporary.replace(target)
+                logger.info("Full transcode finished: %s", attempt.name)
+                return
+            detail = (stderr or b"").decode("utf-8", "replace")[-1000:]
+            last_detail = f"{attempt.name}: {detail or 'ffmpeg failed'}"
+            last_diagnostics = {'reason': 'ffmpeg_error', 'returncode': returncode,
+                                'stderr': detail, 'attempt': attempt.name}
+            last_error = None
+        raise TranscodeUnavailable(last_detail or "ffmpeg failed",
+                                   diagnostics=last_diagnostics) from last_error
 
     def _passthrough(self, source: Path, session: str, registry, stat,
                      decode: frozenset[str]) -> tuple[bool, _MediaProfile | None, bool]:

@@ -368,7 +368,7 @@
     "cloudDestination": "Cloud · {{name}}",
     "target": "Target directory: {{path}}",
     "pairFailed": "Connection did not finish. Connect this browser again.",
-    "pairCancelled": "Connection cancelled.",
+    "pairCancelled": "Connection canceled.",
     "readOnly": "Browser pairing is unavailable on read-only instances.",
     "channelUnavailable": "The previous channel is unavailable. Select another channel or check download settings.",
     "loading": "Loading add-from-browser settings",
@@ -450,7 +450,7 @@
     "title": "Cloud download",
     "tokenPlaceholder": "Generate one in CloudDrive2 under Settings → API tokens",
     "waitHint": "Downloads past this limit are marked as stalled. Enter 1–{{max}} hours.",
-    "chooseMappedTarget": "Choose a mapped 115 folder",
+    "chooseMappedTarget": "Choose a mapped 115 directory",
     "localNotFound": "No local CloudDrive2 service was found."
   },
   "localDownload": {
@@ -481,7 +481,7 @@
     "reread": "Read settings again",
     "credentialRemoved": "Saved credential removed for this account",
     "notFound": "No local {{name}} configuration found.",
-    "mappingPending": "Choose a media library before enabling downloads"
+    "mappingPending": "Select a library before enabling downloads"
   },
   "cloudDriveGuide": {
     "cacheHelp": "Pick a starting cache size based on the cache drive and available memory, then adjust it based on playback.",

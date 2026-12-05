@@ -19,38 +19,33 @@ def public_client(values):
             "password_set": bool(values.get("password"))}
 
 
-def configure(service, roots, key, action, body):
-    from .web_downloads import settings_payload
-    if key not in download_profiles.CLIENTS:
-        raise UserValueError("errors.webDownloads.unknownChannel", {"key": key})
-    if action == "profile":
+def public_profile(service, key, body):
+    address = clean_address(body.get("address"), key)
+    user = str(body["username"]).strip() if "username" in body else None
+    if key == "clouddrive2" and address:
+        from .downloads_clouddrive import public_info
+        info = public_info(address)
+        return download_profiles.public(download_profiles.cloud_profile(service, address, str(info.UserName) if info else ""))
+    return download_profiles.public(download_profiles.lookup(service, key, address, user))
+
+
+def forget_password(service, key, body):
+    with service._settings_lock:
+        saved = download_profiles.current(service, key)
         address = clean_address(body.get("address"), key)
-        user = str(body["username"]).strip() if "username" in body else None
-        if key == "clouddrive2" and address:
-            from .downloads_clouddrive import public_info
-            info = public_info(address)
-            return download_profiles.public(download_profiles.cloud_profile(service, address, str(info.UserName) if info else ""))
-        return download_profiles.public(download_profiles.lookup(service, key, address, user))
-    if action == "forget" and key != "clouddrive2":
-        with service._settings_lock:
-            saved = download_profiles.current(service, key)
-            address = clean_address(body.get("address"), key)
-            username = str(body.get("username") or "").strip()
-            selected = download_profiles.lookup(service, key, address, username)
-            if not address or not selected:
-                raise UserValueError("errors.downloadRpc.address", {"client": key})
-            remembered = {**selected, "password": ""}
-            download_profiles.remember(service.credentials, key, remembered)
-            same_origin = download_profiles.origin(saved.get("address")) == download_profiles.origin(address)
-            if same_origin and saved.get("username", "") == username:
-                values = {"address": address, "username": username} if key == "qbittorrent" else remembered
-                service.credentials.save("download-" + key, values)
-        return settings_payload(service, roots, local_only=True)
-    if key == "qbittorrent" and action == "save":
-        from .web_downloads import save_settings
-        return save_settings(service, body, roots, section=key)
-    if key not in RPC_PROVIDERS or action not in {"save", "check"}:
-        raise UserValueError("errors.webDownloads.unknownChannel", {"key": key})
+        username = str(body.get("username") or "").strip()
+        selected = download_profiles.lookup(service, key, address, username)
+        if not address or not selected:
+            raise UserValueError("errors.downloadRpc.address", {"client": key})
+        remembered = {**selected, "password": ""}
+        download_profiles.remember(service.credentials, key, remembered)
+        same_origin = download_profiles.origin(saved.get("address")) == download_profiles.origin(address)
+        if same_origin and saved.get("username", "") == username:
+            values = {"address": address, "username": username} if key == "qbittorrent" else remembered
+            service.credentials.save("download-" + key, values)
+
+
+def configure_rpc(service, roots, key, action, body):
     spec = RPC_PROVIDERS[key]
     address = clean_address(body.get("address"), spec.label)
     with service._settings_lock:
@@ -85,5 +80,3 @@ def configure(service, roots, key, action, body):
         version, default_dir = spec(config).check()
         return {"ok": True, "version": version, "webapi_version": "", "save_path": config["save_path"] or default_dir,
                 "media_root": config["media_root"], "problems": [], "problem_codes": []}
-    return settings_payload(service, roots, local_only=True)
-

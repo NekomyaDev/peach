@@ -778,7 +778,6 @@ def check_qbittorrent(request: Request, body: dict = Body(default={}), _args=Dep
 @router.post("/api/configuration/downloads/local/{client}/{action}")
 def configure_local_client(client: str, action: str, request: Request, body: dict = Body(...),
                            _args=Depends(require_auth)):
-    from .downloads_rpc_settings import configure
     local_only(request)
     same_origin(request)
     service, roots = _downloads(request)
@@ -791,7 +790,7 @@ def configure_local_client(client: str, action: str, request: Request, body: dic
         except UserValueError as exc:
             raise HTTPException(400, error_detail(exc)) from exc
     try:
-        return configure(service, roots, client, action, body)
+        return web_downloads.configure_local_client(service, roots, client, action, body)
     except (ValueError, OSError) as exc:
         raise HTTPException(400, error_detail(exc)) from exc
 

@@ -10,7 +10,7 @@ from google.protobuf.empty_pb2 import Empty
 
 from . import download_profiles
 from .downloads import (
-    CLOUDDRIVE_CREDENTIAL, PIKPAK_CREDENTIAL, QBITTORRENT_CREDENTIAL, LOCAL_PROVIDER_LABELS, DownloadError, Problem,
+    PIKPAK_CREDENTIAL, QBITTORRENT_CREDENTIAL, LOCAL_PROVIDER_LABELS, DownloadError, Problem,
 )
 from .downloads_clouddrive import CloudDriveClient, PROBE_TIMEOUT, legacy_cloud_path, token_path, verify_account, within_token_root
 from .downloads_rpc_settings import RPC_PROVIDERS, read_client

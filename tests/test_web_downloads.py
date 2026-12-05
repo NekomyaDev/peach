@@ -460,14 +460,14 @@ class SettingsBlockTests(_App):
             self.assertEqual(check.call_args.args, ("http://host.invalid", "alice", "first"))
 
     def test_forgetting_a_bt_account_preserves_its_mapping_and_other_accounts(self):
-        from peach import downloads_rpc_settings as rpc
+        from peach.web_downloads import configure_local_client
         roots = {"local": ("/library",)}
         config = {"address": "one.invalid", "media_root": "/library", "save_path": "/dl"}
         for name in ("alice", "bob"):
-            rpc.configure(self.service, roots, "transmission", "save", {**config, "username": name, "password": name})
-        rpc.configure(self.service, roots, "transmission", "forget", {**config, "username": "alice"})
+            configure_local_client(self.service, roots, "transmission", "save", {**config, "username": name, "password": name})
+        configure_local_client(self.service, roots, "transmission", "forget", {**config, "username": "alice"})
         for name, has_password in (("alice", False), ("bob", True)):
-            got = rpc.configure(self.service, roots, "transmission", "profile", {**config, "username": name})
+            got = configure_local_client(self.service, roots, "transmission", "profile", {**config, "username": name})
             self.assertEqual((got["password_set"], got["media_root"]), (has_password, "/library"))
 
     def test_saving_qbittorrent_does_not_check_cloud_or_fill_cloud_targets(self):

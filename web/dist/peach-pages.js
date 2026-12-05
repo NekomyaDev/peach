@@ -2,7 +2,7 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "2143ead9-25b5-4041-9a2e-b1145d3110c7", e._sentryDebugIdIdentifier = "sentry-dbid-2143ead9-25b5-4041-9a2e-b1145d3110c7");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "255e4015-4b13-4d41-b518-72c9cfbdf2a4", e._sentryDebugIdIdentifier = "sentry-dbid-255e4015-4b13-4d41-b518-72c9cfbdf2a4");
 	} catch {}
 })();
 var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescriptor, r = Object.getOwnPropertyNames, i = Object.getPrototypeOf, a = Object.prototype.hasOwnProperty, o = (e, t, n) => () => {
@@ -6524,7 +6524,7 @@ var Ue = "peach.settings.v1", We = {
 		cloudDestination: "Cloud · {{name}}",
 		target: "Target directory: {{path}}",
 		pairFailed: "Connection did not finish. Connect this browser again.",
-		pairCancelled: "Connection cancelled.",
+		pairCancelled: "Connection canceled.",
 		readOnly: "Browser pairing is unavailable on read-only instances.",
 		channelUnavailable: "The previous channel is unavailable. Select another channel or check download settings.",
 		loading: "Loading add-from-browser settings",
@@ -6606,7 +6606,7 @@ var Ue = "peach.settings.v1", We = {
 		title: "Cloud download",
 		tokenPlaceholder: "Generate one in CloudDrive2 under Settings → API tokens",
 		waitHint: "Downloads past this limit are marked as stalled. Enter 1–{{max}} hours.",
-		chooseMappedTarget: "Choose a mapped 115 folder",
+		chooseMappedTarget: "Choose a mapped 115 directory",
 		localNotFound: "No local CloudDrive2 service was found."
 	},
 	localDownload: {
@@ -6637,7 +6637,7 @@ var Ue = "peach.settings.v1", We = {
 		reread: "Read settings again",
 		credentialRemoved: "Saved credential removed for this account",
 		notFound: "No local {{name}} configuration found.",
-		mappingPending: "Choose a media library before enabling downloads"
+		mappingPending: "Select a library before enabling downloads"
 	},
 	cloudDriveGuide: {
 		cacheHelp: "Pick a starting cache size based on the cache drive and available memory, then adjust it based on playback.",
@@ -62770,4 +62770,4 @@ Lt(), cL();
 var uL = document.getElementById("peach-page"), dL = uL ? lL[uL.dataset.page ?? ""] : void 0;
 uL && dL && (0, Kt.createRoot)(uL).render(/* @__PURE__ */ (0, K.jsx)(e8, { children: /* @__PURE__ */ (0, K.jsx)(dL, { data: { ...uL.dataset } }) }));
 
-//# debugId=2143ead9-25b5-4041-9a2e-b1145d3110c7
+//# debugId=255e4015-4b13-4d41-b518-72c9cfbdf2a4

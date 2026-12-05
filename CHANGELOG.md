@@ -19,7 +19,6 @@ Entries are written for users to scan: one sentence each, saying where something
 ### Added / 新增
 
 - **Settings**: Send magnets to Transmission or aria2, track them through library import, and keep the files available for seeding. First-time setup can fill in connection and folder settings from a local BT client (#556). / **配置**：可将磁力交给 Transmission 或 aria2，完成后自动入库并保留做种文件。首次设置会从同机 BT 客户端读取连接地址和保存目录（#556）。
-
 - **Settings**: Connect the userscript from Peach to look up your library, then choose a cloud or local download destination independently (#1010). / **配置**：在 Peach 中连接此浏览器即可查询馆藏，可单独选择网盘或本地下载渠道（#1010）。
 - **Settings**: Show, hide, and reorder sidebar filter groups, and reset navigation, filters, or toolbar to their defaults. / **配置**：可显隐、拖动排序侧栏筛选分组，并分别恢复导航、筛选和工具栏默认。
 - **Library**: Choose the file to keep in a duplicate group and move the other files to trash (#135). / **馆藏**：可在重复组中选择要保留的文件，并将其余文件移入回收站（#135）。
@@ -32,7 +31,6 @@ Entries are written for users to scan: one sentence each, saying where something
 
 - **Settings**: Library folders have separate save and scan actions. Saved share and proxy logins can be removed without saving other edits. / **配置**：媒体库可选择保存或保存并扫描，清除共享登录和代理密码时保留其他未保存的修改。
 - **Interface**: Bulk read and want actions on new releases can be undone for just the titles they changed. / **界面**：新作卡片批量标为已读或加入想要后可直接撤销，只恢复本次改动的作品。
-
 - **Playback**: Video wall details link titles, cast portraits and studios to their pages, and the custom pointer follows the mouse immediately. / **播放**：播放墙资料卡可点击片名、署名头像和厂牌打开相应页面，墙面光标随鼠标即时移动。
 - **Settings**: Install the userscript from Sleazy and see an update only when a newer public version is available. / **配置**：用户脚本从 Sleazy 安装，公开版本高于已装版本时才提示更新。
 - **Playback**: The video wall shows portraits beside cast names, with a clearer close icon and consistent type for film details. / **播放**：播放墙在署名旁显示头像，调整了资料卡的关闭图标，并统一了番号、日期等资料的字体。
