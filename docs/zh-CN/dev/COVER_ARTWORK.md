@@ -67,7 +67,7 @@ DMM 的横图 `pl.jpg` 旁有竖版图 `ps.jpg`，即 FANZA 页面上的正封�
 - 文字识别复用人脸水印那份 PP-OCRv3 检测模型，加同一来源 opencv_zoo 的 CRNN 英文识别模型，都走 OpenCV 自带的 dnn。模型与人脸模型一样随安装包与 Docker 镜像分发（`tools/face-models`，`scripts/fetch_face_models.py`）；源码运行没有随包模型时，装封面不自己下载，由补修与脚本开跑前取；没有模型时跳过书脊番号这一步。
 - VR 等整幅画面即使对上竖版图也不按封套切。VR 标记、数字发行拼图（如 IENEE、IENFE、SDHS），以及可信主脸跨过 DVD 正封先验边界的大封保留整幅，经 `cover_frame.layout=still` 传给卡片。
 - Blu-ray 来源标题、明确的版次标签与图片比例共同决定较窄的正封比例，标题随正封框保留，重算人脸与正封框读取同一版次。
-- SOD 系的配信版横图是另画的双栏宣传图，统一优先 DMM 的 DVD 封套，只有封套面积明显更小（更糊）时才用配信图（`jav_cover_fetch.PACKAGE_PREFERENCE`）。比对阈值在 `peach.jav_poster_crop.portrait_match`。
+- SOD 系的配信版横图是另画的双栏宣传图，统一优先 DMM 的 DVD 封套，封套缺失、低于大图尺寸或在卡片大小下几乎没有清晰边缘时使用配信图。补换 DVD 封套时可另存同一作品的高清配信正封。比对阈值在 `peach.jav_poster_crop.portrait_match`。
 - 手工框优先于竖版正封。
 - 已装封面用 `judge_cover_portraits.py` 补判并按同一规则补换封套，宣传图比例配合 SOD 片系或实测无可信书脊时，在线核实是否另有独立正封或 DVD 封套。VR 标题、比例回退取景和整幅剧照记录用于本地取景，缺少取景记录在本机重算。先在 `--covers` 指向的副本上试。
 

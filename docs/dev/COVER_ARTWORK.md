@@ -1,4 +1,4 @@
-<!-- translated-from: docs/zh-CN/dev/COVER_ARTWORK.md sha256:70496040f7c0 -->
+<!-- translated-from: docs/zh-CN/dev/COVER_ARTWORK.md sha256:53308b8f9a96 -->
 
 # Cover framing and official covers
 
@@ -69,7 +69,7 @@ More rules:
 - Text recognition reuses the PP-OCRv3 detection model used for face watermarks, plus the CRNN English recognition model from the same opencv_zoo source, both running on OpenCV's built-in dnn. Like the face models, the models ship with the installer and the Docker image (`tools/face-models`, `scripts/fetch_face_models.py`). When a source run has no bundled models, cover installation doesn't download them itself; repairs and scripts fetch them before they start. Without the models, the spine code step is skipped.
 - Full-frame images such as VR aren't cut as jackets even when they match the portrait image. VR markers, digital release collages (such as IENEE, IENFE, SDHS), and large covers whose trusted main face crosses the DVD front cover's prior boundary stay full-frame, passed to the card through `cover_frame.layout=still`.
 - Blu-ray source titles, explicit edition tags, and image proportions together decide a narrower front cover ratio. The title is kept with the front cover box, and recomputing faces and front cover boxes reads the same edition.
-- Distribution landscape images from SOD-family labels are separately drawn two-column promo images, so DMM's DVD jacket is preferred across the board; the distribution image is used only when the jacket is clearly smaller (blurrier) (`jav_cover_fetch.PACKAGE_PREFERENCE`). The matching threshold is in `peach.jav_poster_crop.portrait_match`.
+- Distribution landscape images from SOD-family labels are separately drawn two-column promo images, so DMM's DVD jacket is preferred across the board; the distribution image is used when the jacket is missing, below the minimum artwork size, or lacks discernible edges at card size. A higher-resolution streaming front can be saved separately when installing a DVD jacket. The matching threshold is in `peach.jav_poster_crop.portrait_match`.
 - Manual boxes take precedence over the portrait front cover.
 - For installed covers, use `judge_cover_portraits.py` to judge them retroactively and replace jackets by the same rule. Default selection uses local evidence: promotional proportions paired with an affected SOD series or a measured absence of a credible spine. These images may have a separate portrait or DVD jacket. VR titles, ratio-based crops and still-image records guide local framing. Missing framing records are rebuilt locally. Try it first on the copy that `--covers` points to.
 

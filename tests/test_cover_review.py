@@ -99,6 +99,18 @@ class CoverReviewTests(unittest.TestCase):
         self.assertTrue(self.target.is_file())
         self.assertTrue(cover_review.review_result(self.target))
 
+    def test_usable_dvd_wins_in_either_order_and_blurred_dvd_falls_back(self):
+        from PIL import ImageFilter
+        dvd = Candidate('dmm', 'https://pics.dmm.co.jp/mono/movie/test001/test001pl.jpg')
+        stream = Candidate('dmm', 'https://pics.dmm.co.jp/digital/video/test00001/test00001pl.jpg')
+        large = Image.new('RGB', (2184, 1639))
+        small = Image.effect_noise((800, 538), 80).convert('RGB')
+        blurred = small.filter(ImageFilter.GaussianBlur(10))
+        self.assertTrue(cover_review.preferred(small, large, dvd, stream.url))
+        self.assertFalse(cover_review.preferred(large, small, stream, dvd.url))
+        self.assertFalse(cover_review.preferred(blurred, large, dvd, stream.url))
+        self.assertTrue(cover_review.preferred(large, blurred, stream, dvd.url))
+
     def test_dmm_companion_can_supply_a_sharper_front_after_first_picture(self):
         url = 'https://pics.dmm.co.jp/digital/video/test00001/test00001pl.jpg'
         candidate = Candidate('dmm', url)

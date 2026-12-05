@@ -333,21 +333,27 @@ def is_user_cover(target: Path) -> bool:
     return isinstance(evidence, dict) and evidence.get('source') == USER_COVER_SOURCE
 
 
-def _prepare_separate_front(target, prepared, separate_front):
+def _prepare_poster(target, prepared, separate_front, dvd_checked):
+    if not separate_front and not dvd_checked:
+        return
+    record = json.loads(prepared[jav_poster_crop.SIDECAR_SUFFIX])
+    if dvd_checked:
+        record['dvd_checked'] = True
     if separate_front and not jav_poster_crop.is_manual(jav_poster_crop.read_sidecar(target)):
         from io import BytesIO
         from PIL import Image
         with Image.open(BytesIO(separate_front)) as image:
             image.load()
-            record = json.loads(prepared[jav_poster_crop.SIDECAR_SUFFIX])
-            record['front'] = list(image.size)
-            prepared[jav_poster_crop.SIDECAR_SUFFIX] = json.dumps(record).encode('utf-8')
-            prepared[FRONT] = separate_front
+            if image.height > (jav_poster_crop.front_size(record) or (0, 0))[1]:
+                record['front'] = list(image.size)
+                prepared[FRONT] = separate_front
+    prepared[jav_poster_crop.SIDECAR_SUFFIX] = json.dumps(record).encode('utf-8')
 
 
 def install_cover(target: Path, code: str, payload: bytes, size: tuple[int, int], *,
                   evidence: dict | None = None, detector=None, portrait: bytes | None = None,
-                  separate_front: bytes | None = None, expected_image=None, backup: Path | None = None) -> None:
+                  separate_front: bytes | None = None, expected_image=None, backup: Path | None = None,
+                  dvd_checked: bool = False) -> None:
     """准备完成后安装整组文件；失败时还原旧组，避免图片与取景跨版本。
 
     `portrait` 是同一部作品的 DMM 竖版图（`jav_cover_fetch.dmm_portrait`）：用来判定横图是不是
@@ -371,7 +377,7 @@ def install_cover(target: Path, code: str, payload: bytes, size: tuple[int, int]
             prepared[jav_poster_crop.SIDECAR_SUFFIX] = json.dumps(crop).encode('utf-8')
     if evidence is not None:
         prepared[".scraping.json"] = json.dumps(evidence, ensure_ascii=False).encode("utf-8")
-    _prepare_separate_front(target, prepared, separate_front)
+    _prepare_poster(target, prepared, separate_front, dvd_checked)
     token = uuid.uuid4().hex
     managed = cover_group(target)
     staged: dict[Path, Path] = {}

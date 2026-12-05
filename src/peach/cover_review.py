@@ -147,6 +147,8 @@ def download(transport, candidate, code, deadline):
         return None
     if image.width < fetch.SMALL_MIN_WIDTH:
         return None
+    if fetch.is_package_image(candidate.url) and image.width > image.height and not fetch.legible_dvd(image):
+        return None
     return data, image
 
 
@@ -235,6 +237,9 @@ def stock_search_needed(target, evidence, size, status):
 
 
 def preferred(image, old, candidate, old_url):
+    dvd = fetch.is_package_image(candidate.url) and image.width > image.height
+    if dvd and not fetch.legible_dvd(image):
+        return False
     if old is None:
         return True
     old_candidate = fetch.candidate_for(old_url)
@@ -250,13 +255,14 @@ def preferred(image, old, candidate, old_url):
         return image.width >= image.height
     if candidate.kind != fetch.PREVIEW_IMAGE and old_candidate.kind == fetch.PREVIEW_IMAGE:
         return True
-    pixels = image.width * image.height
-    old_pixels = old.width * old.height
-    if fetch.is_package_image(candidate.url) and fetch.is_streaming_image(old_url):
-        old_pixels /= fetch.PACKAGE_PREFERENCE
-    elif fetch.is_streaming_image(candidate.url) and fetch.is_package_image(old_url):
-        pixels /= fetch.PACKAGE_PREFERENCE
-    return pixels > old_pixels
+    if fetch.is_package_image(old_url) and old.width > old.height:
+        if not fetch.legible_dvd(old):
+            return True
+        if not dvd:
+            return False
+    elif dvd:
+        return True
+    return image.width * image.height > old.width * old.height
 
 
 def _best_front(target, old, image):

@@ -16,6 +16,7 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import logging
 import os
@@ -28,6 +29,8 @@ from contextlib import nullcontext
 from functools import lru_cache
 from pathlib import Path
 
+from PIL import Image
+
 from . import jav_poster_crop as crop
 from .catalog_rules import code_letter_stem
 from .coded_text import Said
@@ -35,7 +38,7 @@ from .cover_review import prior_url
 from .cover_artwork import NO_SPINE, PROMOTIONAL_ASPECTS, cover_group, install_cover, is_user_cover, metadata_snapshots
 from .face_detect import read_image
 from .images import measure_image_file, measure_image_size
-from .jav_cover_fetch import (AWS_MODERN, PACKAGE_PREFERENCE, SOD_STREAMING_PREFIXES, HostLimitedTransport, Unavailable, candidate_for,
+from .jav_cover_fetch import (AWS_MODERN, dvd_canvas, legible_dvd, SOD_STREAMING_PREFIXES, HostLimitedTransport, NotFound, candidate_for,
                               dmm_evidence, dmm_portrait, dmm_portrait_url, official_image, package_cid, probe_size)
 from .scraping_access import SourceTransport
 
@@ -94,16 +97,15 @@ def eligible(path: Path, *, every: bool, named: bool) -> dict | None:
     if size[0] / size[1] < crop.SLEEVE_RATIO_MIN:
         return None  # 本机装的已经是竖版正封，没有横图要判
     if 'portrait' in record and crop.is_current(record, *size):
-        return None
+        prior = crop.portrait_of(record)
+        if (not prior or prior.verdict != crop.POSTER or record.get('dvd_checked')
+                or '/mono/movie/' in url):
+            return None
     return evidence if every or layout_review_reasons(path, evidence, record, size) else None
 
 
-def package_sleeve(evidence: dict, size: tuple[int, int], transport):
-    """配信版来源的封面，DVD 封套不明显更糊（面积不到一半）时取回封套：(图片字节, 尺寸, 新来源证据)；否则 None。
-
-    SOD 系的配信版横图是另画的双栏宣传图，装封面的择优现在偏向封套（`PACKAGE_PREFERENCE`），
-    装在这之前的按同一判据补换。
-    """
+def package_sleeve(evidence: dict, transport):
+    """按配信商品号取同作 DVD 封套，确认尺寸和封套自身的可读性。"""
     found = re.search(r'/digital/video/([^/]+)/', str(evidence.get('source_url') or ''))
     cid = package_cid(found.group(1)) if found else ''
     if not cid:
@@ -111,12 +113,18 @@ def package_sleeve(evidence: dict, size: tuple[int, int], transport):
     candidate = candidate_for(AWS_MODERN.format(kind='mono/movie', cid=cid))
     try:
         width, height = probe_size(transport, candidate)
-    except (Unavailable, OSError, ValueError):
+    except (NotFound, OSError, ValueError):
         return None
-    if width * height * PACKAGE_PREFERENCE < size[0] * size[1]:
+    if not dvd_canvas((width, height)):
         return None
-    data = official_image(transport, candidate.url)
-    if data is None or measure_image_size(data) != (width, height):
+    data = official_image(transport, candidate.url, retry_unanswered=True)
+    if not data:
+        return None
+    try:
+        with Image.open(io.BytesIO(data)) as jacket:
+            if jacket.size != (width, height) or not legible_dvd(jacket):
+                return None
+    except (OSError, ValueError, Image.DecompressionBombError):
         return None
     digest = hashlib.sha256(data).hexdigest()
     return data, (width, height), {**evidence, 'source': candidate.source, 'source_url': candidate.url,
@@ -143,21 +151,31 @@ def back_up(path: Path, backup: Path) -> None:
 
 def judge(path: Path, evidence: dict, transport, backup: Path) -> dict:
     """补判一张：取 DMM 竖版图（与尺寸相近的 DVD 封套）重装这一组。原有整组先备份到 `backup`。"""
+    stat = path.stat()
+    expected = [stat.st_size, stat.st_mtime_ns]
     size = measure_image_file(path)
     payload = path.read_bytes()
     source = prior_url(path, evidence) or dmm_listing_url(transport, path.stem)
     if not source:
         return {'code': path.stem, 'status': 'no_portrait'}
-    upgraded = package_sleeve({**evidence, 'source_url': source}, size, transport)
+    upgraded = package_sleeve({**evidence, 'source_url': source}, transport)
+    front_path = crop.front_path(path)
+    front = front_path.read_bytes() if front_path.is_file() else None
     if upgraded is not None:
         payload, size, evidence = upgraded
+        # 配信版同作正封可能比 DVD 的正面清楚；独立保存，不放大低清封套。
+        digital_front = dmm_portrait(transport, source)
+        fw, fh = (measure_image_size(digital_front) if digital_front else None) or (0, 0)
+        kept_height = ((measure_image_size(front) if front else None) or (0, 0))[1]
+        if 0 < fw < fh and fh > max(kept_height, size[1]):
+            front = digital_front
         source = str(evidence['source_url'])
     portrait = dmm_portrait(transport, source)
     if portrait is None and upgraded is None:
         return {'code': path.stem, 'status': 'no_portrait'}
-    back_up(path, backup)
     # 没有来源记录、也没换图的不写来源记录：空的 `{}` 会让人以为来源查过了。
-    install_cover(path, path.stem, payload, size, evidence=evidence or None, portrait=portrait)
+    install_cover(path, path.stem, payload, size, evidence=evidence or None, portrait=portrait,
+                  separate_front=front, dvd_checked=True, expected_image=expected, backup=backup)
     record = crop.read_sidecar(path) or {}
     found = crop.portrait_of(record)
     return {'code': path.stem, 'status': 'judged', 'verdict': found.verdict if found else None,
@@ -235,6 +253,8 @@ def recrop(directory: Path, todo: list[tuple[Path, tuple[int, int]]], *, write: 
     for index, (path, _size) in enumerate(todo, 1):
         old = crop.read_sidecar(path)
         record = crop.crop_record(**inputs[path], templates=templates)
+        if old and old.get('px') == record['px'] and old.get('dvd_checked'):
+            record['dvd_checked'] = True
         if write:
             if backup is not None and (old or {}).get('box') != record['box']:
                 back_up(path, backup)
