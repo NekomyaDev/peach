@@ -94,14 +94,30 @@ class CoverRepairTests(unittest.TestCase):
         image.paste('navy', (440, 0, 676, 538))
         image.save(logo)
         plan = self.repair.plan()
-        self.assertCountEqual([p for p, _ in plan['judge']], [logo, promo])
-        self.assertIn(normal, [p for p, _ in plan['crop']])
+        self.assertEqual([p for p, _ in plan['judge']], [promo])
+        self.assertCountEqual([p for p, _ in plan['crop']], [normal, odd, sod_normal, logo, promo])
         self.assertIsNotNone(cover_repair.eligible(normal, every=True, named=False))
         self.assertIsNotNone(cover_repair.eligible(odd, every=False, named=True))
-        # 旧成功日志能证明是非 DMM 图，即使有标志版线索也不按番号去 DMM 重查。
+        # 已有成功日志能排除非 DMM 来源，即使宣传图有换图线索。
         (self.covers.parent / 'cover-fetch-log.csv').write_text(
-            'code,result,url\nNEW-204,found,https://image.mgstage.com/test/pb_e_new-204.jpg\n')
-        self.assertIsNone(cover_repair.eligible(logo, every=False, named=False))
+            'code,result,url\nSTARS-205,found,https://image.mgstage.com/test/pb_e_stars-205.jpg\n')
+        self.assertIsNone(cover_repair.eligible(promo, every=False, named=False))
+
+    def test_known_dmm_framing_hints_use_the_local_crop_pass(self):
+        target = self.cover('NEW-209', record={'box': {'method': jav_poster_crop.RATIO}})
+        target.with_suffix('.scraping.json').write_text(json.dumps({
+            'source_url': 'https://pics.dmm.co.jp/digital/video/new00209/new00209pl.jpg', 'title': '【VR】作品'}))
+        target.with_suffix('.face.json').write_text(json.dumps({'px': [800, 538], 'layout': 'still'}))
+        plan = self.repair.plan()
+        self.assertEqual(plan['judge'], [])
+        self.assertEqual(plan['review'], [])
+        self.assertEqual(plan['crop'], [(target, (800, 538))])
+        cover_repair.recrop(self.covers, plan['crop'])
+        saved = jav_poster_crop.read_sidecar(target)
+        self.assertEqual(saved['box']['method'], jav_poster_crop.NONE)
+        self.assertEqual(saved['title'], '【VR】作品')
+        self.assertEqual(self.repair.plan()['crop'], [])
+        self.assertEqual(self.repair.plan()['judge'], [])
 
     def test_unlogged_promo_canvas_requires_measured_pixels_without_a_spine(self):
         target = self.cover('NEW-210', size=(800, 600))
@@ -148,9 +164,9 @@ class CoverRepairTests(unittest.TestCase):
 
     def test_a_cover_checked_without_a_dmm_portrait_is_not_pending_again(self):
         """素人系本来就没有 DMM 竖版图：查过一次记下，下次估算不再算待处理；图换了才再查。"""
-        promo = self.cover("300MIUM-544", size=(800, 564))
+        promo = self.cover("STARS-241", size=(800, 564))
         promo.with_suffix('.scraping.json').write_text(json.dumps({
-            'source_url': 'https://pics.dmm.co.jp/digital/video/300mium00544/300mium00544pl.jpg',
+            'source_url': 'https://pics.dmm.co.jp/digital/video/1stars00241/1stars00241pl.jpg',
             'title': '【VR】作品'}))
         with patch.object(cover_repair, "judge", return_value={"code": promo.stem, "status": "no_portrait"}), \
                 patch("peach.spine_label.default_reader"), patch("peach.body_parts.default_detector", return_value=None), \
@@ -166,11 +182,11 @@ class CoverRepairTests(unittest.TestCase):
 
     def test_a_portrait_too_small_to_compare_is_not_pending_again(self):
         """SBP-274 型：取到了竖版图，但老片只有 147×200，比不出结论，边车里没有判定，照样记下不再算待处理。"""
-        promo = self.cover("SBP-274", size=(1920, 1080), record={"box": {"x0": 0, "y0": 0, "x1": 1920, "y1": 1080,
+        promo = self.cover("STARS-242", size=(800, 564), record={"box": {"x0": 0, "y0": 0, "x1": 800, "y1": 564,
                                                                          "method": jav_poster_crop.NONE}})
         promo.with_suffix('.scraping.json').write_text(json.dumps({
-            'source_url': 'https://pics.dmm.co.jp/digital/video/sbp00274/sbp00274pl.jpg'}))
-        promo.with_suffix('.face.json').write_text(json.dumps({'px': [1920, 1080], 'layout': 'still'}))
+            'source_url': 'https://pics.dmm.co.jp/digital/video/1stars00242/1stars00242pl.jpg'}))
+        promo.with_suffix('.face.json').write_text(json.dumps({'px': [800, 564], 'layout': 'still'}))
         judged = {"code": promo.stem, "status": "judged", "verdict": None, "package": False}
         with patch.object(cover_repair, "judge", return_value=judged), \
                 patch("peach.spine_label.default_reader"), patch("peach.body_parts.default_detector", return_value=None), \
@@ -282,10 +298,11 @@ class CoverRepairTests(unittest.TestCase):
         panel.save(logo)
         manual = installed('EXAMPLE-225', 'https://image.mgstage.com/test/popsample-225.jpg',
                            source=cover_artwork.USER_COVER_SOURCE)
-        self.assertCountEqual(self.repair.plan()['review'], [promo, preview, first, logo])
-        for path in (clean, other, manual):
+        panel.save(preview)  # 同样的标志版，预览图来源另有换图依据。
+        self.assertCountEqual(self.repair.plan()['review'], [promo, preview, first])
+        for path in (clean, other, manual, logo):
             self.assertTrue(cover_search_finished(self.covers, path.stem))
-        for path in (promo, preview, first, logo):
+        for path in (promo, preview, first):
             self.assertFalse(cover_search_finished(self.covers, path.stem))
 
     def test_only_identity_matched_explicit_snapshot_triggers_direct_image_check(self):

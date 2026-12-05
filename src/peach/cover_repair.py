@@ -31,7 +31,7 @@ from pathlib import Path
 from . import jav_poster_crop as crop
 from .catalog_rules import code_letter_stem
 from .coded_text import Said
-from .cover_review import possible_logo_jacket, prior_url
+from .cover_review import prior_url
 from .cover_artwork import NO_SPINE, PROMOTIONAL_ASPECTS, cover_group, install_cover, is_user_cover, metadata_snapshots
 from .face_detect import read_image
 from .images import measure_image_file, measure_image_size
@@ -62,31 +62,20 @@ def _promo_without_spine(path, size, title, file_size, mtime_ns):
 
 
 def layout_review_reasons(path, evidence, record, size):
-    """默认补判的本地依据。旧取景的结论仅在同尺寸且已知为 DMM 图时参与。"""
-    reasons = []
-    title = str(evidence.get('title') or record.get('title') or '')
-    if possible_logo_jacket(path, size):
-        reasons.append('logo-panel')
+    """宣传横图可能另有 DVD 封套或独立正封；只涉及取景的线索由 recrop 在本机处理。"""
     ratio = size[0] / size[1]
-    if min(abs(ratio - aspect) for aspect in PROMOTIONAL_ASPECTS) < .015:
-        if code_letter_stem(path.stem) in SOD_STREAMING_PREFIXES:
-            reasons.append('sod-promo-format')
-        else:
-            try:
-                stat = path.stat()
-            except FileNotFoundError:
-                return ()
-            if _promo_without_spine(path, size, title, stat.st_size, stat.st_mtime_ns):
-                reasons.append('promo-without-spine')
-    if dmm_portrait_url(prior_url(path, evidence)):
-        if crop.is_vr_title(title):
-            reasons.append('dmm-vr')
-        if record.get('px') == list(size) and (record.get('box') or {}).get('method') == crop.RATIO:
-            reasons.append('dmm-ratio-crop')
-        face = read(path.with_suffix('.face.json'))
-        if any(item.get('px') == list(size) and item.get('layout') == 'still' for item in (record, face)):
-            reasons.append('dmm-still')
-    return tuple(reasons)
+    if min(abs(ratio - aspect) for aspect in PROMOTIONAL_ASPECTS) >= .015:
+        return ()
+    if code_letter_stem(path.stem) in SOD_STREAMING_PREFIXES:
+        return ('sod-promo-format',)
+    try:
+        stat = path.stat()
+    except FileNotFoundError:
+        return ()
+    title = str(evidence.get('title') or record.get('title') or '')
+    if _promo_without_spine(path, size, title, stat.st_size, stat.st_mtime_ns):
+        return ('promo-without-spine',)
+    return ()
 
 
 def eligible(path: Path, *, every: bool, named: bool) -> dict | None:
@@ -185,7 +174,13 @@ def crop_stale(path: Path, size: tuple[int, int] | None) -> bool:
         return False
     if size is None or not crop.is_current(record, *size):
         return True
-    rules = (record or {}).get('rules')
+    # 旧框可能仍是当前版本，但本机已经有了整幅取景证据。
+    if (record.get('box') or {}).get('method') in (crop.FOLD, crop.RATIO, crop.CENTER, crop.MATCH) and not crop.portrait_of(record):
+        title = record.get('title') or read(path.with_suffix('.scraping.json')).get('title') or ''
+        face = read(path.with_suffix('.face.json'))
+        if crop.is_vr_title(title) or (face.get('px') == list(size) and face.get('layout') == 'still'):
+            return True
+    rules = record.get('rules')
     if (crop.CROP_RULES, rules) == (4, 3):
         # 第 4 版修正 Windows 非 ASCII 文件名读图。其余路径的第 3 版记录仍能使用。
         return os.name == 'nt' and not str(path.absolute()).isascii()
@@ -204,7 +199,7 @@ def crop_inputs(path: Path, width: int, height: int) -> dict:
     face = read(path.with_suffix('.face.json'))
     portrait = crop.portrait_of(saved) if same_image else None
     front = crop.front_size(saved) if same_image and crop.front_path(path).is_file() else None
-    title = saved.get('title', '')
+    title = saved.get('title') or read(path.with_suffix('.scraping.json')).get('title') or ''
     spine = across = None
     if crop.crops_to_portrait(path.stem, title) or portrait is not None:
         spine = cover_artwork.spine_box(read_image(path), path.stem, title, portrait)
@@ -546,7 +541,7 @@ class CoverRepair:
 
             for path, record, old in recrop(self.cover_root, todo, pace=pace, backup=backup):
                 counts['recropped'] += (old or {}).get('box') != record['box']
-            # 重算后改判整幅的封面这时才够补判、要在整张图里重找脸：重新出一次名单，同一轮做完。
+            # 重算后的封面重新核对候选；改判整幅时还要在整张图里重找脸。
             again = self.plan()
             more = [(path, evidence) for path, evidence in again['judge'] if path.stem not in attempted]
             total += len(more) + max(0, faces(again['face']) - faces(plan['face']))

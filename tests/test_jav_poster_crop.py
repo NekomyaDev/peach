@@ -782,7 +782,7 @@ class JudgePortraitScriptTests(unittest.TestCase):
         }
         chosen = {name for name, path in picked.items()
                   if script.eligible(path, every=False, named=False) is not None}
-        self.assertEqual(chosen, {"fold-odd-ratio", "ratio", "vr-title"})
+        self.assertEqual(chosen, {"fold-odd-ratio"})
         self.assertIsNotNone(script.eligible(picked["fold-standard"], every=True, named=False))
         self.assertIsNone(script.eligible(picked["not-dmm"], every=True, named=True))
 

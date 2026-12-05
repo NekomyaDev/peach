@@ -1,4 +1,4 @@
-<!-- translated-from: docs/zh-CN/dev/COVER_ARTWORK.md sha256:dc6051f357ef -->
+<!-- translated-from: docs/zh-CN/dev/COVER_ARTWORK.md sha256:70496040f7c0 -->
 
 # Cover framing and official covers
 
@@ -34,7 +34,7 @@ When a metadata source returns an official image that matches the catalog number
 - When the front panels match and one jacket has a label logo on white, Peach prefers the version with back artwork and can keep the sharper front separately. If only the logo version is available, Peach keeps the whole image. A landscape jacket and a high-resolution portrait can coexist. JavDB reposts follow the watermark setting and image corroboration rules.
 - Background jobs record source outcomes and checked images under `generated/cover-search/`. Finished sources can be skipped. Timeouts, paused sources, and exhausted budgets leave work for the next pass. Manual covers and crops are protected. Older network covers can be identified through their provenance file or a successful fetch log entry.
 
-On upgrade, writable installations screen local images, provenance and cached work metadata. A preview, mismatched product URL, image below the existing minimum size, suspected white logo panel, or an affected SOD catalog prefix paired with a DMM streaming jacket can trigger an online search. When the only lead is another official original explicitly linked by a matching snapshot, the job compares those images directly. A prefix or previous automatic download alone does not trigger a search. First-picture follow-up and manual HD searches keep their normal behavior. Repairs share the source budget, back up images and sidecars before replacement, and skip completed comparisons for the same rules and file version.
+On upgrade, writable installations screen local images, provenance and cached work metadata. A preview, mismatched product URL, image below the existing minimum size, or an affected SOD catalog prefix paired with a DMM streaming jacket can trigger an online search. When the only lead is another official original explicitly linked by a matching snapshot, the job compares those images directly. A white label panel, a prefix, or a previous automatic download alone does not trigger a search. First-picture follow-up and manual HD searches keep their normal behavior. Repairs share the source budget, back up images and sidecars before replacement, and skip completed comparisons for the same rules and file version.
 
 Failure handling:
 
@@ -71,7 +71,7 @@ More rules:
 - Blu-ray source titles, explicit edition tags, and image proportions together decide a narrower front cover ratio. The title is kept with the front cover box, and recomputing faces and front cover boxes reads the same edition.
 - Distribution landscape images from SOD-family labels are separately drawn two-column promo images, so DMM's DVD jacket is preferred across the board; the distribution image is used only when the jacket is clearly smaller (blurrier) (`jav_cover_fetch.PACKAGE_PREFERENCE`). The matching threshold is in `peach.jav_poster_crop.portrait_match`.
 - Manual boxes take precedence over the portrait front cover.
-- For installed covers, use `judge_cover_portraits.py` to judge them retroactively and replace jackets by the same rule. Default selection uses local evidence: a possible logo panel, promotional proportions paired with an affected SOD series or a measured absence of a credible spine, or a known DMM image with a VR title, same-size ratio fallback crop, or same-size still-image record. Missing framing records can be rebuilt locally. Try it first on the copy that `--covers` points to.
+- For installed covers, use `judge_cover_portraits.py` to judge them retroactively and replace jackets by the same rule. Default selection uses local evidence: promotional proportions paired with an affected SOD series or a measured absence of a credible spine. These images may have a separate portrait or DVD jacket. VR titles, ratio-based crops and still-image records guide local framing. Missing framing records are rebuilt locally. Try it first on the copy that `--covers` points to.
 
 ## Fold criteria
 
