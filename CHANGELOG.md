@@ -36,7 +36,7 @@ Entries are written for users to scan: one sentence each, saying where something
 - **Sourcing**: New works show a cover sooner. After upgrade, Peach checks older covers for a better jacket or front when local evidence points to an upgrade. Peach prefers legible DVD jackets and keeps sharper fronts separately. White label panels and framing hints alone stay local (#165). / **采集**：新作品可先显示封面，升级时仅为有本地线索的旧封面核实完整封套和高清正封，优先保留清晰可用的 DVD 封套并另存高清正封，单独命中白底厂牌标志或仅需取景时由本机处理（#165）。
 - **Playback**: Video wall details link titles, cast portraits and studios to their pages, and the custom pointer follows the mouse immediately. / **播放**：播放墙资料卡可点击片名、署名头像和厂牌打开相应页面，墙面光标随鼠标即时移动。
 - **Settings**: Install the userscript from Sleazy and see an update only when a newer public version is available. / **配置**：用户脚本从 Sleazy 安装，公开版本高于已装版本时才提示更新。
-- **Playback**: The video wall shows portraits beside cast names, with a clearer close icon and consistent type for film details. / **播放**：播放墙在署名旁显示头像，调整了资料卡的关闭图标，并统一了番号、日期等资料的字体。
+- **Playback**: The video wall shows portraits beside cast names, with a clearer close icon and consistent type for film details (#1008). / **播放**：播放墙在署名旁显示头像，调整了资料卡的关闭图标，并统一了番号、日期等资料的字体（#1008）。
 - **Review**: Scans flag listed promotional attachments by name and size for review. Automatic isolation of these copies requires a matching SHA-256 (#953). / **复核**：扫描按文件名和大小列出疑似推广附件，内容 SHA-256 匹配才自动隔离这些副本（#953）。
 - **Interface**: Empty pages, connection and filter notices, and the sidebar library menu and theme switch use the shared Board UI components (#987). / **界面**：空页面、网络与筛选提示、侧栏媒体库菜单与明暗切换改用统一的 Board UI 组件（#987）。
 - **Interface**: Sorting menus mark the selected direction and separate adjacent options. / **界面**：排序菜单用勾标出当前方向，选项之间留出间距。
@@ -71,8 +71,8 @@ Entries are written for users to scan: one sentence each, saying where something
 - **Updates**: Windows updates check free disk space before downloading. If space is short, Settings and the notification center name the disk and the space needed. / **更新**：Windows 更新下载前先核对剩余空间，不够时在配置页和通知中心写明哪个盘、需要多少空间。
 - **Review**: When text recognition is unavailable on this computer, preview processing stops starting it again for every image and retries after an hour. / **复核**：本机文字识别不可用时，预览处理不再为每张图重新启动识别，一小时后再重试。
 - **Interface**: Menus, tooltips, feedback screenshots, and playback stats no longer throw errors in older browsers such as Chrome before 114. / **界面**：Chrome 114 以前等旧版浏览器中，菜单、提示、反馈截图和播放读数不再报错。
-- **Playback**: The video wall keeps the right-click menu open while a video plays. / **播放**：播放墙中右键点击正在播放的视频后，可以正常选择菜单项。
-- **Playback**: Opening video details from the miniplayer responds faster. / **播放**：从小窗展开视频详情时响应更快。
+- **Playback**: The video wall keeps the right-click menu open while a video plays (#1008). / **播放**：播放墙中右键点击正在播放的视频后，可以正常选择菜单项（#1008）。
+- **Playback**: Opening video details from the miniplayer responds faster (#1008). / **播放**：从小窗展开视频详情时响应更快（#1008）。
 - **Interface**: AI help opens the matching Chinese or English manual section for the running version, including offline help references. / **界面**：AI 帮助按运行版本打开对应的中英文手册章节，离线说明也可查看对应来源。
 - **Desktop**: Open Peach from the macOS menu bar in your default browser (#896). / **桌面**：从 macOS 菜单栏在系统默认浏览器中打开 Peach（#896）。
 - **Interface**: Documentation links in Settings and the AI assistant open the guide in the interface language. / **界面**：配置页和 AI 助手里的文档链接按界面语言打开对应语言的文档。
