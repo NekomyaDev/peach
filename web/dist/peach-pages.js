@@ -2,7 +2,7 @@
 (function() {
 	try {
 		var e = typeof globalThis < "u" ? globalThis : typeof window < "u" ? window : typeof global < "u" ? global : typeof self < "u" ? self : {}, t = new e.Error().stack;
-		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "865e5cca-e31f-4ba1-b5a8-ee233e4004ea", e._sentryDebugIdIdentifier = "sentry-dbid-865e5cca-e31f-4ba1-b5a8-ee233e4004ea");
+		t && (e._sentryDebugIds = e._sentryDebugIds || {}, e._sentryDebugIds[t] = "ecfc944f-0cac-415a-9400-3f0f8c724161", e._sentryDebugIdIdentifier = "sentry-dbid-ecfc944f-0cac-415a-9400-3f0f8c724161");
 	} catch {}
 })();
 var e = Object.create, t = Object.defineProperty, n = Object.getOwnPropertyDescriptor, r = Object.getOwnPropertyNames, i = Object.getPrototypeOf, a = Object.prototype.hasOwnProperty, o = (e, t, n) => () => {
@@ -8235,6 +8235,27 @@ var Ue = "peach.settings.v1", We = {
 		}
 	},
 	releaseNotes: {
+		"v0-65-0": {
+			headline: "BT downloads, segmented playback, and duplicate cleanup",
+			items: {
+				"bt-downloads": {
+					title: "Send magnets to a BT client",
+					body: "Connect Transmission or aria2 to track downloads through import and keep files seeding"
+				},
+				"segmented-playback": {
+					title: "Compatible playback starts sooner",
+					body: "When the full MP4 isn't ready yet, compatible playback starts in segments"
+				},
+				"keep-duplicate": {
+					title: "Choose which duplicate to keep",
+					body: "Pick the file to keep in a duplicate group and move the others to trash"
+				},
+				"macos-background-updates": {
+					title: "macOS downloads updates in the background",
+					body: "Updates download in the background and install after you confirm and tasks finish saving"
+				}
+			}
+		},
 		"v0-54-0": {
 			headline: "JAV new releases and faster SMB scans",
 			items: {
@@ -16693,6 +16714,27 @@ var Ue = "peach.settings.v1", We = {
 		}
 	},
 	releaseNotes: {
+		"v0-65-0": {
+			headline: "BT 下载、分段起播与重复文件取舍",
+			items: {
+				"bt-downloads": {
+					title: "把磁力链接交给 BT 客户端",
+					body: "连接 Transmission 或 aria2 后，可跟踪下载到入库，并保留文件继续做种"
+				},
+				"segmented-playback": {
+					title: "兼容播放更快开始",
+					body: "完整 MP4 还没准备好时，兼容播放先分段起播"
+				},
+				"keep-duplicate": {
+					title: "在重复文件里选要保留的一份",
+					body: "在重复文件组里选定保留的文件，其余移到回收站"
+				},
+				"macos-background-updates": {
+					title: "macOS 在后台下载更新",
+					body: "更新在后台下载，确认后且任务进度保存完才安装"
+				}
+			}
+		},
 		"v0-54-0": {
 			headline: "JAV 新作分区与 SMB 扫描提速",
 			items: {
@@ -62806,4 +62848,4 @@ Lt(), fL();
 var mL = document.getElementById("peach-page"), hL = mL ? pL[mL.dataset.page ?? ""] : void 0;
 mL && hL && (0, Kt.createRoot)(mL).render(/* @__PURE__ */ (0, K.jsx)(i8, { children: /* @__PURE__ */ (0, K.jsx)(hL, { data: { ...mL.dataset } }) }));
 
-//# debugId=865e5cca-e31f-4ba1-b5a8-ee233e4004ea
+//# debugId=ecfc944f-0cac-415a-9400-3f0f8c724161
