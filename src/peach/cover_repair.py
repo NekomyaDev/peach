@@ -23,13 +23,13 @@ import re
 import shutil
 import threading
 import time
-from collections import Counter
+from collections import Counter, defaultdict
 from contextlib import nullcontext
 from pathlib import Path
 
 from . import jav_poster_crop as crop
 from .coded_text import Said
-from .cover_artwork import cover_group, install_cover, is_user_cover
+from .cover_artwork import cover_group, install_cover, is_user_cover, metadata_snapshots
 from .face_detect import read_image
 from .images import measure_image_file, measure_image_size
 from .jav_cover_fetch import (AWS_MODERN, PACKAGE_PREFERENCE, HostLimitedTransport, Unavailable, candidate_for,
@@ -326,21 +326,44 @@ class CoverRepair:
     def _checked(self) -> dict:
         return read(self.checked_path)
 
+    def _stock_lookup(self, path, size, status, snapshot_paths=None):
+        """估算和执行分别核对本地图、手工标记和快照，避免排队期间换图后仍按旧名单查。"""
+        from . import cover_review
+        from .cover_source_sweep import stock_snapshot_candidates
+        if not size or status.get('complete') or crop.is_manual(crop.read_sidecar(path)):
+            return None
+        evidence = read(path.with_suffix('.scraping.json'))
+        if is_user_cover(path) or not cover_review.managed(path, evidence):
+            return None
+        snapshots = metadata_snapshots(self.secrets_root.parent / 'sources' / 'library-metadata',
+                                       path.stem, paths=snapshot_paths)
+        if cover_review.stock_search_needed(path, evidence, size, status):
+            return {'snapshots': snapshots}
+        exact = stock_snapshot_candidates(path.stem, snapshots, cover_review.prior_url(path, evidence),
+                                          status.get('checked', ()))
+        if exact or cover_review.pending_snapshot_comparison(status):
+            return {'route': (), 'prior_candidates': exact}
+        return None
+
     def plan(self) -> dict[str, list]:
-        """待处理的三份名单：补判、重算切点、补人脸。"""
+        """本地估算补判、重算切点、补人脸和有升级线索的旧封面。"""
         checked = self._checked()
         from . import cover_review
+        snapshot_root = self.secrets_root.parent / 'sources' / 'library-metadata'
+        snapshot_paths = defaultdict(list)
+        for file in snapshot_root.glob('*.json'):
+            code, _, site = file.stem.rpartition('-')
+            if code and site:
+                snapshot_paths[code].append(file)
         judge_list, crop_list, face_list, review_list = [], [], [], []
         for path in sorted(self.cover_root.glob('*.jpg')):
             if is_user_cover(path):
                 continue
             size = measure_image_file(path)
             evidence = eligible(path, every=False, named=False)
-            source = read(path.with_suffix('.scraping.json'))
-            if size and cover_review.managed(path, source) and not crop.is_manual(crop.read_sidecar(path)):
-                stamp = cover_review.review_status(path)
-                if not stamp.get('complete'):
-                    review_list.append((path, stamp.get('reviewed_at', 0)))
+            stamp = cover_review.review_status(path)
+            if self._stock_lookup(path, size, stamp, snapshot_paths.get(path.stem, ())) is not None:
+                review_list.append((path, stamp.get('reviewed_at', 0)))
             if evidence is not None and checked.get(path.stem) != list(size or ()):
                 judge_list.append((path, evidence))
             if crop_stale(path, size):
@@ -517,18 +540,16 @@ class CoverRepair:
         return counts
 
     def _review_stock(self, paths, backup, counts, step):
-        """升级时逐张重查有网络来源的存量原图；同批共享采集预算。"""
+        """按本地筛出的线索联网核实；只有快照候选时直接比较图址。"""
         if not paths:
             return
         from . import cover_review
-        from .cover_artwork import metadata_snapshots
         from .cover_source_sweep import background_provider
         from .library_processing import ACTION_BUDGETS, source_budget
         from .processing_control import deadline_after
         from .task_control import Cancelled
         db = getattr(self.database, 'database', None)
         provider = background_provider(self.secrets_root, budget=source_budget(db))
-        root = self.secrets_root.parent / 'sources' / 'library-metadata'
         try:
             for path in paths:
                 if provider.budget_spent():
@@ -536,8 +557,11 @@ class CoverRepair:
                     break
                 step()
                 try:
+                    lookup = self._stock_lookup(path, measure_image_file(path), cover_review.review_status(path))
+                    if lookup is None:
+                        continue
                     changed = cover_review.sweep(
-                        provider, path, snapshots=metadata_snapshots(root, path.stem),
+                        provider, path, **lookup,
                         deadline=deadline_after(ACTION_BUDGETS['fetching_cover']), backup=backup)
                 except Cancelled:
                     raise

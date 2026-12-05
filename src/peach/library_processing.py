@@ -452,7 +452,7 @@ class CoverKept(NotFound):
 
 
 def cover_settled(path):
-    """有来源记录的自动封面按补查进度判断，其余历史图片沿用尺寸门槛。
+    """自动采集的旧图按本地线索决定是否仍需搜站，新装首图按补查进度判断。
 
     编辑资料里换上的封面一律算定稿（ADR-0165）：后台不再为它去找更好的。
     """
@@ -470,7 +470,7 @@ def cover_settled(path):
     except (OSError, ValueError):
         evidence = {}
     if cover_review.managed(Path(path), evidence):
-        return cover_review.review_result(Path(path)) is True
+        return not cover_review.stock_search_needed(Path(path), evidence, size, cover_review.review_status(Path(path)))
     from .community_catalog import origin_of
     if origin_of(str(evidence.get('source_url') or '')) in ('javdb', 'javbus'):
         return False

@@ -1,4 +1,4 @@
-<!-- translated-from: docs/zh-CN/dev/COVER_ARTWORK.md sha256:d478f9623cfd -->
+<!-- translated-from: docs/zh-CN/dev/COVER_ARTWORK.md sha256:3c6464cc3bd0 -->
 
 # Cover framing and official covers
 
@@ -34,7 +34,7 @@ When a metadata source returns an official image that matches the catalog number
 - When the front panels match and one jacket has a label logo on white, Peach prefers the version with back artwork and can keep the sharper front separately. If only the logo version is available, Peach keeps the whole image. A landscape jacket and a high-resolution portrait can coexist. JavDB reposts follow the watermark setting and image corroboration rules.
 - Background jobs record source outcomes and checked images under `generated/cover-search/`. Finished sources can be skipped. Timeouts, paused sources, and exhausted budgets leave work for the next pass. Manual covers and crops are protected. Older network covers can be identified through their provenance file or a successful fetch log entry.
 
-After an upgrade, the cover repair service on writable installations scans the cover directory for older images identified by automatic provenance or successful fetch logs. The batch shares the configured source budget and prioritizes works it has never checked. Before replacing a cover, it backs up the image and its sidecars. Completed reviews are skipped for the same rules and file version. Unfinished searches resume after a restart or in the next retry window.
+On upgrade, writable installations screen local images, provenance and cached work metadata. A preview, mismatched product URL, image below the existing minimum size, suspected white logo panel, or an affected SOD catalog prefix paired with a DMM streaming jacket can trigger an online search. When the only lead is another official original explicitly linked by a matching snapshot, the job compares those images directly. A prefix or previous automatic download alone does not trigger a search. First-picture follow-up and manual HD searches keep their normal behavior. Repairs share the source budget, back up images and sidecars before replacement, and skip completed comparisons for the same rules and file version.
 
 Failure handling:
 

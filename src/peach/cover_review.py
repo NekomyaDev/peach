@@ -14,6 +14,7 @@ from filelock import FileLock, Timeout
 from PIL import Image, ImageChops, ImageStat, UnidentifiedImageError
 
 from . import jav_cover_fetch as fetch
+from .catalog_rules import code_letter_stem
 from .fsutil import atomic_write_text
 from .scraping_access import SourceBudgetExhausted, SourcePaused
 
@@ -207,6 +208,47 @@ def _panels(image):
     white = sum(darkest.histogram()[231:]) / (left.width * left.height)
     right = thumb.crop((66, 1, 119, 79))
     return white, right
+
+
+@lru_cache(maxsize=1024)
+def _possible_logo_jacket(target, stamp):
+    """仅缓存本地文件这一版的版式；联网取得同版正封后再由 preferred 确认。"""
+    try:
+        with Image.open(target) as image:
+            image.draft('RGB', (240, 160))
+            panels = _panels(image.convert('RGB'))
+    except (OSError, ValueError, Image.DecompressionBombError):
+        return False
+    return bool(panels and .72 < panels[0] < 1 and max(ImageStat.Stat(panels[1]).stddev) > 0)
+
+
+def pending_snapshot_comparison(status):
+    """空的来源路由表示只比较已知图址，续查仍须保持这个范围。"""
+    return status.get('route_basis') == [[], []] and status.get('complete') is False
+
+
+def stock_search_needed(target, evidence, size, status):
+    """已知为自动采集的旧图，须有当前图片或旧取图方式的证据才安排搜站。"""
+    if status.get('complete'):
+        return False
+    if pending_snapshot_comparison(status):
+        return False  # 仅续查本地快照里的候选，不扩大到搜索目录。
+    if evidence.get('resolver') == 'first-picture' or (
+            evidence.get('resolver') == 'source-review' and status.get('complete') is False):
+        return True
+    url = prior_url(target, evidence)
+    if max(size) < fetch.MIN_WIDTH or fetch.is_cross_product_cover(target.stem, url):
+        return True
+    if fetch.candidate_for(url).kind == fetch.PREVIEW_IMAGE:
+        return True
+    # SOD 的配信横图曾按像素面积胜过同番号的 DVD 封套。两项证据须同时满足。
+    if (code_letter_stem(target.stem) in ('start', 'stars', 'stzy') and fetch.dmm_portrait_url(url)
+            and fetch.is_streaming_image(url)):
+        return True
+    if not 1.35 <= size[0] / size[1] <= 1.9:
+        return False
+    stamp = _stamp(target)
+    return bool(stamp and _possible_logo_jacket(target, tuple(stamp)))
 
 
 def preferred(image, old, candidate, old_url):

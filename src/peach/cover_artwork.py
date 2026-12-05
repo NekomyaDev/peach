@@ -41,10 +41,10 @@ def _default_detector() -> FaceDetector:
     return FaceDetector(allow_download=False)
 
 
-def metadata_snapshots(root: Path, code: str) -> list[tuple[str, dict]]:
+def metadata_snapshots(root: Path, code: str, *, paths=None) -> list[tuple[str, dict]]:
     """当前番号已保存的来源快照；字段仍由各自的来源契约解释。"""
     found = []
-    for path in sorted(Path(root).glob(code + '-*.json')):
+    for path in sorted(Path(root).glob(code + '-*.json') if paths is None else paths):
         try:
             if amane_cache_repair.invalidated(path):
                 continue

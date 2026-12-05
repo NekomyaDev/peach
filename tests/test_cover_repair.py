@@ -201,7 +201,7 @@ class CoverRepairTests(unittest.TestCase):
         manual = self.cover("TEST-003")
         old_image = old.read_bytes()
         old.with_suffix(".scraping.json").write_text(json.dumps({
-            "source_url": "https://image.mgstage.com/old.jpg", "resolver": "peach-jav-cover-v1"}))
+            "source_url": "https://image.mgstage.com/test/popsample-old.jpg", "resolver": "peach-jav-cover-v1"}))
         manual.with_suffix(".scraping.json").write_text(json.dumps({
             "source": cover_artwork.USER_COVER_SOURCE, "resolver": "peach-jav-cover-v1"}))
         self.assertEqual(self.repair.plan()["review"], [old])
@@ -224,6 +224,57 @@ class CoverRepairTests(unittest.TestCase):
         self.assertEqual([path.read_bytes() for path in backups], [old_image])
         self.assertTrue(cover_review.review_result(old))
         self.assertEqual(self.repair.plan()["review"], [])
+
+    def test_upgrade_and_feed_skip_clean_covers_even_with_an_affected_prefix(self):
+        from peach.feed_followup import cover_search_finished
+        def installed(code, url, **extras):
+            target = self.cover(code)
+            target.with_suffix('.scraping.json').write_text(json.dumps({
+                'resolver': 'peach-jav-cover-v1', 'source_url': url, **extras}))
+            return target
+
+        clean = installed('STARS-201', 'https://pics.dmm.co.jp/mono/movie/1stars201/1stars201pl.jpg')
+        promo = installed('STARS-202', 'https://pics.dmm.co.jp/digital/video/1stars00202/1stars00202pl.jpg')
+        other = installed('EXAMPLE-221', 'https://pics.dmm.co.jp/digital/video/example00221/example00221pl.jpg')
+        preview = installed('EXAMPLE-222', 'https://image.mgstage.com/test/popsample-222.jpg')
+        first = installed('EXAMPLE-223', 'https://image.mgstage.com/test/pb_e_example-223.jpg', resolver='first-picture')
+        logo = installed('EXAMPLE-224', 'https://image.mgstage.com/test/pb_e_example-224.jpg')
+        panel = Image.new('RGB', (800, 538), 'white')
+        panel.paste('black', (50, 200, 120, 240))
+        panel.paste('navy', (450, 0, 640, 538))
+        panel.save(logo)
+        manual = installed('EXAMPLE-225', 'https://image.mgstage.com/test/popsample-225.jpg',
+                           source=cover_artwork.USER_COVER_SOURCE)
+        self.assertCountEqual(self.repair.plan()['review'], [promo, preview, first, logo])
+        for path in (clean, other, manual):
+            self.assertTrue(cover_search_finished(self.covers, path.stem))
+        for path in (promo, preview, first, logo):
+            self.assertFalse(cover_search_finished(self.covers, path.stem))
+
+    def test_only_identity_matched_explicit_snapshot_triggers_direct_image_check(self):
+        from collections import Counter
+        from peach import cover_review
+        root = self.root / 'sources' / 'library-metadata'
+        root.mkdir(parents=True)
+        def stock(code, snapshot_code):
+            target = self.cover(code)
+            origin = f'https://image.mgstage.com/test/pb_e_{code.lower()}.jpg'
+            target.with_suffix('.scraping.json').write_text(json.dumps({'resolver': 'old', 'source_url': origin}))
+            url = f'https://pics.dmm.co.jp/mono/movie/{code.lower().replace("-", "")}/jacketpl.jpg'
+            (root / f'{code}-avbase.json').write_text(json.dumps({'id': snapshot_code, 'cover_urls': [url]}))
+            return target, url
+
+        wanted, url = stock('NEW-251', 'NEW-251')
+        stock('NEW-252', 'OTHER-888')
+        self.assertEqual(self.repair.plan()['review'], [wanted])
+        with patch('peach.cover_source_sweep.background_provider') as make, patch(
+                'peach.cover_source_sweep._discover', side_effect=AssertionError('unexpected catalog lookup')), patch.object(
+                cover_review, 'download', return_value=None) as download:
+            make.return_value.budget_spent.return_value = False
+            self.repair._review_stock([wanted], self.root / 'backup', Counter(), lambda: None)
+        self.assertIn(url, [call.args[1].url for call in download.call_args_list])
+        self.assertTrue(cover_review.review_result(wanted))
+        self.assertEqual(self.repair.plan()['review'], [])
 
     def test_the_service_starts_on_its_own_after_the_delay(self):
         """升级后不等人点：服务起来、估算出有待处理的就开工；只读副本不动封面。"""

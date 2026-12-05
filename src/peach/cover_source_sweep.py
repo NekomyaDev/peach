@@ -14,7 +14,7 @@ from . import metadata_amane, metadata_routes
 from .source_page_words import DUGA_RESULT_COUNT
 from .catalog_rules import same_release_code
 from .http import public_https_url
-from .jav_cover_fetch import (IMAGE_URL, Candidate, DeadlineExceeded, NotFound, Unavailable,
+from .jav_cover_fetch import (IMAGE_URL, PREVIEW_IMAGE, Candidate, DeadlineExceeded, NotFound, Unavailable,
                               _fetch, candidate_for, code_variants, is_cross_product_cover, is_javdb_image,
                               mgstage_images, official_image_candidates, prestige_images, proxyable_cover_url)
 from .library_processing import LibraryMetadataProvider, _official_evidence, is_missing
@@ -230,6 +230,22 @@ def snapshot_candidates(code, source, payload):
             return _index_image_matches(code, url)
         return True
     return tuple({item.url: item for item in candidates if belongs(item)}.values())
+
+
+def stock_snapshot_candidates(code, snapshots, old_url, checked):
+    """仅取同一作品快照明确给出的官方原图，不将推导的 CDN 镜像当成升级线索。"""
+    if not old_url:
+        return ()
+    seen = {old_url, *checked, *(item.url for item in official_image_candidates(old_url))}
+    candidates = {}
+    for source, payload in snapshots:
+        if not isinstance(payload, dict):
+            continue
+        explicit = _urls(payload)
+        for item in snapshot_candidates(code, source, payload):
+            if item.url in explicit and item.url not in seen and item.kind != PREVIEW_IMAGE:
+                candidates[item.url] = item
+    return tuple(candidates.values())
 
 
 def _direct_jackets(provider, source, code, deadline):
