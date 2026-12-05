@@ -18,15 +18,23 @@ Entries are written for users to scan: one sentence each, saying where something
 
 ### Added / 新增
 
+- **Settings**: Send magnets to Transmission or aria2, track them through library import, and keep the files available for seeding. First-time setup can fill in connection and folder settings from a local BT client (#556). / **配置**：可将磁力交给 Transmission 或 aria2，完成后自动入库并保留做种文件。首次设置会从同机 BT 客户端读取连接地址和保存目录（#556）。
+
+- **Settings**: Connect the userscript from Peach to look up your library, then choose a cloud or local download destination independently (#1010). / **配置**：在 Peach 中连接此浏览器即可查询馆藏，可单独选择网盘或本地下载渠道（#1010）。
 - **Settings**: Show, hide, and reorder sidebar filter groups, and reset navigation, filters, or toolbar to their defaults. / **配置**：可显隐、拖动排序侧栏筛选分组，并分别恢复导航、筛选和工具栏默认。
 - **Library**: Choose the file to keep in a duplicate group and move the other files to trash (#135). / **馆藏**：可在重复组中选择要保留的文件，并将其余文件移入回收站（#135）。
+- **Playback**: Start compatible playback in segments while the full MP4 is unavailable. Optional idle preparation for new local videos is off by default (#1005). / **播放**：缺少整片 MP4 缓存时可以分段起播。可在闲时为新入库的本地视频准备兼容播放缓存，默认关闭（#1005）。
 - **Playback**: Enable loudness balancing for local videos and fully cached follow videos in supported web players (#958). / **播放**：支持的网页播放器可为本地视频和已完整缓存的关注视频平衡音量（#958）。
 - **Settings**: Schedule loudness analysis, previews, thumbnails, and page preparation during idle hours (#958). / **配置**：可分别开启响度预分析、视频预览、图片缩略图和页面预计算，并指定闲时任务的运行时段（#958）。
 - **Settings**: Connect a NAS to ChatGPT from desktop Peach and manage subscription sharing in a paired browser (#973). / **配置**：可以在桌面 Peach 为 NAS 连接 ChatGPT，并在配对浏览器中管理订阅共享（#973）。
 
 ### Changed / 变更
 
+- **Settings**: Library folders have separate save and scan actions. Saved share and proxy logins can be removed without saving other edits. / **配置**：媒体库可选择保存或保存并扫描，清除共享登录和代理密码时保留其他未保存的修改。
+- **Interface**: Bulk read and want actions on new releases can be undone for just the titles they changed. / **界面**：新作卡片批量标为已读或加入想要后可直接撤销，只恢复本次改动的作品。
+
 - **Playback**: Video wall details link titles, cast portraits and studios to their pages, and the custom pointer follows the mouse immediately. / **播放**：播放墙资料卡可点击片名、署名头像和厂牌打开相应页面，墙面光标随鼠标即时移动。
+- **Settings**: Install the userscript from Sleazy and see an update only when a newer public version is available. / **配置**：用户脚本从 Sleazy 安装，公开版本高于已装版本时才提示更新。
 - **Playback**: The video wall shows portraits beside cast names, with a clearer close icon and consistent type for film details. / **播放**：播放墙在署名旁显示头像，调整了资料卡的关闭图标，并统一了番号、日期等资料的字体。
 - **Review**: Scans flag listed promotional attachments by name and size for review. Automatic isolation of these copies requires a matching SHA-256 (#953). / **复核**：扫描按文件名和大小列出疑似推广附件，内容 SHA-256 匹配才自动隔离这些副本（#953）。
 - **Interface**: Empty pages, connection and filter notices, and the sidebar library menu and theme switch use the shared Board UI components (#987). / **界面**：空页面、网络与筛选提示、侧栏媒体库菜单与明暗切换改用统一的 Board UI 组件（#987）。

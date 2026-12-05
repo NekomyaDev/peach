@@ -116,9 +116,14 @@ def configure_browser(store_path: Path, operation: str, body: dict) -> None:
     if operation == "add":
         name = str(body.get("name") or "").strip()
         raw_path = str(body.get("path") or "").strip()
-        if not name or len(name) > 80 or not raw_path or len(raw_path) > 1024:
+        if len(name) > 80 or not raw_path or len(raw_path) > 1024:
             raise UserValueError("errors.tasteBrowsers.nameAndPathRequired")
         path = Path(raw_path).expanduser().resolve()
+        if not name:
+            folder = path.parent if path.is_file() else path
+            known = next((item["name"] for item in entries.values()
+                          if item["automatic"] and folder.is_relative_to(Path(item["path"]).resolve())), "")
+            name = (entries.get(_key(path), {}).get("name") or known or folder.name or str(folder))[:80]
         paths = sorted(set(_paths(path) + _paths(path, bookmarks=True)))
         if not paths:
             raise UserValueError("errors.tasteBrowsers.noHistoryFiles")

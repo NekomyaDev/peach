@@ -1299,7 +1299,7 @@ class StandaloneConfigurationTests(_Case):
         from peach.routes_pages import missing_mount_dependencies
 
         def names(*, windows):
-            return [row['download_label'] for row in missing_mount_dependencies(windows=windows)]
+            return [row['download_label'] for row in missing_mount_dependencies(system='win32' if windows else 'darwin')]
         with mock.patch("peach.media_configuration._windows_installed_names", return_value=[]), mock.patch(
                 "peach.media_configuration.shutil.which", return_value=None):
             windows = mount_dependencies(system='win32')

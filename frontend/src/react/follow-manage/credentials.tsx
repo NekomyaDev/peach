@@ -18,7 +18,7 @@ import { StatusCount } from '../components/status-count';
 import { Note } from '../components/note';
 import { PathLine } from '../components/path-line';
 import {
-  SourceBrowserLoginButton, SourceBrowserLoginStatus, sourceBrowserLoginUrl, useSourceBrowserLogin,
+  ManualSourceLogin, SourceBrowserLoginButton, SourceBrowserLoginStatus, sourceBrowserLoginUrl, useSourceBrowserLogin,
 } from '../components/source-browser-login';
 import { FOLLOW_CREDENTIALS_KEY as FOLLOW_FEED_CREDENTIALS_KEY } from '../follow-feed/follow-feed';
 import { queryClient } from '../query';
@@ -94,6 +94,7 @@ function CredentialForm({ row, readOnly, open, toast }:
         </div>
         <SourceBrowserLoginStatus login={login} saved={done} />
       </> : null}
+      <ManualSourceLogin available={supportsBrowserLogin && login.data?.available}>
       {row.howto ? <Help>{codedText(row, 'howto')}</Help> : null}
       <div className="flex w-full flex-col gap-3">
         {(row.needs || []).map((name) => (
@@ -115,6 +116,7 @@ function CredentialForm({ row, readOnly, open, toast }:
         <Button variant="primary" disabled={readOnly} {...busyProps(write.isPending || login.busy)}
           onClick={save}>{t('follow:shared.saveSettings')}</Button>
       </div>
+      </ManualSourceLogin>
       {problem || login.error ? <ErrorText>{problem || login.error}</ErrorText> : null}
       {(row.shared_fields || []).length
         ? <Help>{t('follow:sourceCredentials.sharedFieldsHint', { count: row.shared_fields!.length, fields: joinList(row.shared_fields!) })}</Help>
