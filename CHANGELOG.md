@@ -62,11 +62,14 @@ Entries are written for users to scan: one sentence each, saying where something
 
 ### Fixed / 修复
 
+- **Desktop**: When the service can't start, the tray waits longer between restart attempts instead of retrying every few seconds (#1023). / **桌面**：服务起不来时，托盘逐次拉长重试间隔，不再每隔几秒重启一次（#1023）。
+- **Ledger**: On Windows, settings, processing, and other pages load again when the data folder is on a network share or mapped drive (#138). / **账本**：Windows 数据目录位于网络共享或映射盘时，设置、处理等页面恢复正常读取（#138）。
 - **Settings**: Theme buttons, glow sliders, and line icons in the settings panel look as before, and the sidebar filter list no longer scrolls inside the panel (#999). / **配置**：设置面板的主题键、光晕滑杆和线条图标恢复原样，侧栏筛选列表不再在面板内单独滚动（#999）。
 - **Interface**: When the theme follows a dark system setting, secondary text matches the dark theme (#1003). / **界面**：主题跟随系统且系统为深色时，次级文字与深色主题一致（#1003）。
 - **Interface**: Checkboxes in duplicate file rows and selectable tables line up with the first line of text (#1002). / **界面**：重复文件行和可勾选表格里的勾选框与第一行文字对齐（#1002）。
 - **Updates**: Updates no longer stop at "Can't read the task protection state" after an interrupted task, and the message names the file to remove (#961). / **更新**：任务中断后升级不再卡在「任务保护状态无法读取」，读不出时提示要删除的文件（#961）。
 - **Updates**: Windows updates check free disk space before downloading. If space is short, Settings and the notification center name the disk and the space needed. / **更新**：Windows 更新下载前先核对剩余空间，不够时在配置页和通知中心写明哪个盘、需要多少空间。
+- **Review**: When text recognition is unavailable on this computer, preview processing stops starting it again for every image and retries after an hour. / **复核**：本机文字识别不可用时，预览处理不再为每张图重新启动识别，一小时后再重试。
 - **Playback**: The video wall keeps the right-click menu open while a video plays. / **播放**：播放墙中右键点击正在播放的视频后，可以正常选择菜单项。
 - **Playback**: Opening video details from the miniplayer responds faster. / **播放**：从小窗展开视频详情时响应更快。
 - **Interface**: AI help opens the matching Chinese or English manual section for the running version, including offline help references. / **界面**：AI 帮助按运行版本打开对应的中英文手册章节，离线说明也可查看对应来源。
