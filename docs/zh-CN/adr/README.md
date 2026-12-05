@@ -297,6 +297,7 @@ ADR 是历史记录：合入后正文保持原样，后来的变化由新的 ADR
 | [0127](0127-verified-release-artifact-promotion.md) | 从成功演练晋级发行产物 | 已采纳 | 发行产物从成功的发布演练直接晋级，打标签时不重新构建。 | 修订 0121；被 0183 修订 |
 | [0129](0129-name-and-logo-policy.md) | 名称与标识单独成文，不改源码许可证 | 已采纳 | 名称与图标的使用条件写在单独的政策里，源码许可证保持不变。 | — |
 | [0130](0130-macos-sparkle-in-app-update.md) | macOS 独立包用 Sparkle 2 做应用内更新 | 已采纳 | macOS 独立包用 Sparkle 2 做应用内更新，配置签名公钥后才启用。 | 修订 0012 |
+| [0188](0188-macos-confirm-cached-updates.md) | macOS 下载完成后确认安装 | 已采纳 | 后台下载验签，确认后再预约安装。 | 修订 0130 |
 | [0137](0137-release-sums-ed25519-signature.md) | Windows 应用内更新校验发布摘要的 Ed25519 签名 | 已采纳 | Windows 应用内更新先校验发布摘要文件的 Ed25519 签名，签名不对就不升级。 | 修订 0012 |
 | [0140](0140-docker-one-click-update-via-watchtower.md) | Docker 部署经可选 Watchtower 在页面里一键更新 | 已采纳 | Docker 部署可选配 Watchtower，在页面里一键更新，只在用户点击时更新。 | — |
 | [0147](0147-image-also-published-to-ghcr.md) | 镜像同时发布到 ghcr.io | 已采纳 | Docker 镜像在 Docker Hub 之外同时发布到 ghcr.io。 | — |
